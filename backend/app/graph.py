@@ -1,128 +1,95 @@
-"""The in-memory provenance DAG.
+"""Provenance DAG over raw attestation dicts (keyed by attestation_id).
 
-Nodes are attestations keyed by content hash; a directed edge ``consumer -> consumed``
-points toward raw materials. References that resolve to no supplied attestation become
-PHANTOM nodes so traversal and anomaly logic always have something to attach a finding
-to (never a null-deref crash).
-
-Cycle detection / post-order use DFS following ``consumer -> consumed`` out-edges, so
-post-order yields leaves first, roots last — exactly the order cost accumulation wants.
+Order of `attestations` is unspecified; we build the DAG from `parents` references.
+Edges point child -> parent (toward raw materials). All structural facts the checks
+and computation need (duplicates, dangling refs, cycles, hop-distance from the product)
+are computed here, defensively (never raises on malformed input).
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-
-from app.model import Attestation
-from app.schemas import ConsumedRef, Finding, NodeStatus
+from collections import deque
+from typing import Any
 
 
-@dataclass
-class GraphNode:
-    hash: str
-    attestation: Attestation | None  # None => phantom (referenced but not supplied)
-    status: NodeStatus = NodeStatus.UNVERIFIABLE
-    findings: list[Finding] = field(default_factory=list)
-
-    @property
-    def is_phantom(self) -> bool:
-        return self.attestation is None
-
-
-@dataclass
-class Edge:
-    consumer: str
-    consumed: str
-    ref: ConsumedRef
-    findings: list[Finding] = field(default_factory=list)
-
-    @property
-    def id(self) -> str:
-        return f"{self.consumer[:14]}->{self.consumed[:14]}"
-
-
-class ProvenanceGraph:
-    def __init__(self) -> None:
-        self.nodes: dict[str, GraphNode] = {}
-        self.edges: list[Edge] = []
-        self.out_edges: dict[str, list[Edge]] = {}  # consumer -> edges (toward leaves)
-        self.in_edges: dict[str, list[Edge]] = {}   # consumed -> edges (toward roots)
-        self.missing_refs: list[str] = []
-        self.global_findings: list[Finding] = []
-
-    # -- construction ----------------------------------------------------- #
-    def _ensure(self, h: str, att: Attestation | None) -> GraphNode:
-        node = self.nodes.get(h)
-        if node is None:
-            node = GraphNode(hash=h, attestation=att,
-                             status=NodeStatus.UNVERIFIABLE if att else NodeStatus.PHANTOM)
-            self.nodes[h] = node
-            self.out_edges.setdefault(h, [])
-            self.in_edges.setdefault(h, [])
-        elif node.attestation is None and att is not None:  # phantom later supplied
-            node.attestation = att
-            node.status = NodeStatus.UNVERIFIABLE
-        return node
-
-    def roots(self) -> list[str]:
-        """Finished products: real nodes consumed by no one."""
-        return [h for h, n in self.nodes.items() if not n.is_phantom and not self.in_edges.get(h)]
-
-    # -- traversal -------------------------------------------------------- #
-    def reachable_from(self, root: str) -> set[str]:
-        seen: set[str] = set()
-        stack = [root]
-        while stack:
-            h = stack.pop()
-            if h in seen or h not in self.nodes:
+class Chain:
+    def __init__(self, product_attestation_id: str, attestations: list[dict[str, Any]]):
+        self.product_id = product_attestation_id
+        self.attestations = attestations
+        self.by_id: dict[str, dict] = {}
+        self.duplicate_ids: set[str] = set()
+        for a in attestations:
+            aid = a.get("attestation_id")
+            if aid is None:
                 continue
-            seen.add(h)
-            stack.extend(e.consumed for e in self.out_edges.get(h, []))
-        return seen
+            if aid in self.by_id:
+                self.duplicate_ids.add(aid)  # keep first occurrence; flag the dup
+            else:
+                self.by_id[aid] = a
 
-    def post_order(self, root: str) -> tuple[list[str], list[list[str]]]:
-        """DFS post-order from ``root`` (leaves first) + any cycles found (as node paths).
+    # -- accessors --------------------------------------------------------- #
+    def get(self, aid: str | None) -> dict | None:
+        return self.by_id.get(aid) if aid is not None else None
 
-        Cycles are broken (the back-edge is skipped) so the order is always usable.
-        """
+    @staticmethod
+    def parent_refs(att: dict) -> list[dict]:
+        refs = att.get("parents")
+        return refs if isinstance(refs, list) else []
+
+    def present_ids(self) -> set[str]:
+        return set(self.by_id)
+
+    # -- structure --------------------------------------------------------- #
+    def dangling_links(self) -> list[tuple[str, str]]:
+        """(child_id, missing_parent_id) for parent refs not present in the submission."""
+        out: list[tuple[str, str]] = []
+        present = self.present_ids()
+        for aid, att in self.by_id.items():
+            for p in self.parent_refs(att):
+                pid = p.get("attestation_id")
+                if pid is not None and pid not in present:
+                    out.append((aid, pid))
+        return out
+
+    def find_cycle_nodes(self) -> set[str]:
+        """Set of attestation_ids that participate in a cycle (DFS over present nodes)."""
         WHITE, GRAY, BLACK = 0, 1, 2
-        color: dict[str, int] = {}
-        order: list[str] = []
-        cycles: list[list[str]] = []
+        color = {aid: WHITE for aid in self.by_id}
+        in_cycle: set[str] = set()
+        stack_path: list[str] = []
 
-        def dfs(h: str, path: list[str]) -> None:
-            color[h] = GRAY
-            path.append(h)
-            for e in self.out_edges.get(h, []):
-                nxt = e.consumed
-                c = color.get(nxt, WHITE)
-                if c == WHITE:
-                    dfs(nxt, path)
-                elif c == GRAY:  # back-edge => cycle
-                    if nxt in path:
-                        cycles.append(path[path.index(nxt):] + [nxt])
-            path.pop()
-            color[h] = BLACK
-            order.append(h)
+        def dfs(u: str) -> None:
+            color[u] = GRAY
+            stack_path.append(u)
+            for p in self.parent_refs(self.by_id[u]):
+                v = p.get("attestation_id")
+                if v not in self.by_id:
+                    continue
+                if color[v] == WHITE:
+                    dfs(v)
+                elif color[v] == GRAY and v in stack_path:
+                    # back-edge: everything from v..u is on the cycle
+                    in_cycle.update(stack_path[stack_path.index(v):])
+            stack_path.pop()
+            color[u] = BLACK
 
-        if root in self.nodes:
-            dfs(root, [])
-        return order, cycles
+        for aid in self.by_id:
+            if color[aid] == WHITE:
+                dfs(aid)
+        return in_cycle
 
-
-def build_graph(attestations: list[Attestation]) -> ProvenanceGraph:
-    g = ProvenanceGraph()
-    for att in attestations:
-        g._ensure(att.content_hash, att)
-    for att in attestations:
-        for ref in att.consumes:
-            consumed = g.nodes.get(ref.ref)
-            if consumed is None:
-                g._ensure(ref.ref, None)  # phantom
-                if ref.ref not in g.missing_refs:
-                    g.missing_refs.append(ref.ref)
-            edge = Edge(consumer=att.content_hash, consumed=ref.ref, ref=ref)
-            g.edges.append(edge)
-            g.out_edges[att.content_hash].append(edge)
-            g.in_edges.setdefault(ref.ref, []).append(edge)
-    return g
+    def hop_distance_from_product(self) -> dict[str, int]:
+        """BFS distance (in parent-hops) from the product to each reachable node."""
+        dist: dict[str, int] = {}
+        if self.product_id not in self.by_id:
+            return dist
+        dist[self.product_id] = 0
+        q = deque([self.product_id])
+        while q:
+            u = q.popleft()
+            for p in self.parent_refs(self.by_id[u]):
+                v = p.get("attestation_id")
+                if v in self.by_id and v not in dist:
+                    dist[v] = dist[u] + 1
+                    q.append(v)
+        return dist

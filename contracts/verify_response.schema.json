@@ -1,0 +1,82 @@
+{
+  "$defs": {
+    "Anomaly": {
+      "properties": {
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "attestation_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Attestation Id"
+        },
+        "details": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Details"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "Anomaly",
+      "type": "object"
+    },
+    "Designation": {
+      "enum": [
+        "product_of_canada",
+        "made_in_canada",
+        "none"
+      ],
+      "title": "Designation",
+      "type": "string"
+    }
+  },
+  "properties": {
+    "product_attestation_id": {
+      "title": "Product Attestation Id",
+      "type": "string"
+    },
+    "canadian_content_percentage": {
+      "title": "Canadian Content Percentage",
+      "type": "number"
+    },
+    "designation": {
+      "$ref": "#/$defs/Designation"
+    },
+    "chain_valid": {
+      "title": "Chain Valid",
+      "type": "boolean"
+    },
+    "anomalies": {
+      "items": {
+        "$ref": "#/$defs/Anomaly"
+      },
+      "title": "Anomalies",
+      "type": "array"
+    }
+  },
+  "required": [
+    "product_attestation_id",
+    "canadian_content_percentage",
+    "designation",
+    "chain_valid"
+  ],
+  "title": "VerifyResponse",
+  "type": "object"
+}

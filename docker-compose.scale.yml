@@ -1,0 +1,26 @@
+# Horizontal scale-out demo: N stateless backend replicas behind an nginx load balancer.
+#
+#   docker compose -f docker-compose.scale.yml up --build --scale backend=4
+#   # then load-test the LB:
+#   uv run python -m backend.scripts.loadtest http://localhost:8080/verify --concurrency 32
+#
+# The backend is stateless (no shared hot-path state), so aggregate throughput scales
+# ~linearly with (replicas × WEB_CONCURRENCY workers). No host port on backend so it can
+# scale; the LB owns the public port.
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      - WEB_CONCURRENCY=2
+    expose:
+      - "8000"
+
+  lb:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      - backend

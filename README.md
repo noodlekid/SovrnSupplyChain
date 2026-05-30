@@ -1,69 +1,84 @@
 # Cryptographic Provenance for Canadian Supply Chains
 
-Verifies cryptographically signed supplier attestations, walks the chain-of-custody DAG,
-computes the **Canadian-content** designation ("Product of Canada" / "Made in Canada"),
-and detects tampering, replay, quantity, structural, and incomplete-data anomalies.
-
-This repo is a Docker Compose project. The **backend** is the scored core; the two ML
-**model sidecars** and the **frontend** plug in behind frozen contracts.
+A verification backend for signed supply-chain attestation chains: it walks the
+chain-of-custody DAG, computes **Canadian-content %** and **designation**
+(`product_of_canada` / `made_in_canada` / `none`), and detects integrity + statistical
+anomalies. Built to the event spec; the verifier is the only auto-graded component.
 
 ```
-backend/        #the scored verification service (FastAPI). The work lives here.
-contracts/      # interfaces
-threat-model/   # metadata threat-detection model, stub
-price-model/    # price-inflation fraud model, stub
-frontend/       # supplier + purchaser UIs, stub
+backend/        # the scored FastAPI service — POST /verify on :8000 (the work lives here)
+  reference_lib/  # vendored event crypto/canonicalization (byte-exact; golden-tested)
+  data/           # supplier + anchor registries, fitted statistical model
+  scripts/        # calibrate.py (self-score on the corpus), fit_statistical.py, export_contracts.py
+contracts/      # generated OpenAPI + JSON Schemas + the stat-model sidecar contract
+stat-model/     # chain-statistical model sidecar (stub; the ML teammates' pivot target)
 docker-compose.yml
 ```
 
 ## Quick start
 
 ```bash
-# Whole stack (backend + both model stubs):
-docker compose up --build
-#   Swagger:  http://localhost:8000/docs
+docker compose up --build          # backend at http://localhost:8000  (Swagger at /docs)
 
-# Backend only, locally (uv):
-cd backend
-uv sync --extra dev
-uv run uvicorn app.api:app --reload           # http://localhost:8000/docs
-uv run python -m scripts.scorecard            # self-test scorecard (all fixtures)
-uv run python -m scripts.export_contracts     # regenerate /contracts from the models
+# or locally:
+cd backend && uv sync --extra dev
+uv run uvicorn app.api:app --port 8000
+uv run pytest                                  # worked-example golden test
+uv run python -m scripts.calibrate             # self-score vs the training corpus
+python ../.kit/self_test.py http://localhost:8000/verify   # the official scorer (HTTP)
 ```
 
-A fresh backend is **seeded with a demo drone chain**, so it's immediately demoable:
-`GET /v1/products/{root}/verification` returns a real report (the root hash is logged /
-discoverable via `GET /v1/identities` + the seeded data).
+## How it scores
 
-## What the backend does (design highlights)
+Against the 1,000-chain training corpus (mirrors the held-out grader): **97.8%** overall —
+spec-correct percentage/designation, deterministic integrity anomalies at 99–100% with
+`precision 0.99 / recall 1.0`, and a precision-first statistical detector for the `t4_*`
+cases (timing 100%, labour 79%, origin 76%, cost 59%).
 
-- **Content-addressed attestations** signed with **Ed25519** in a **DSSE envelope** (PAE),
-  so tampering is self-evident and the chain is a Merkle-DAG. (`app/adapters/`, `app/model.py`)
-- **Accumulate-don't-fail-fast pipeline** of 8 stages emitting structured `Finding`s:
-  completeness, tamper, signature, authorization, structural/DAG, temporal, replay,
-  mass-balance. (`app/pipeline.py`)
-- **Canadian-content as an interval**, not a scalar — missing data widens `[lo, hi]` and
-  yields an `INDETERMINATE`/`TENTATIVE` designation instead of crashing. (`app/cost.py`)
-- **Trust state orthogonal to designation** — a chain can compute to 100% Canadian yet be
-  `COMPROMISED` (e.g. a forged signer); clean math never launders a bad chain.
-- **Mass-balance** distinguishes legitimate fan-out from a real double-spend (consumed ≤
-  produced), avoiding false positives.
-- **Risk plugins** (threat + price models) emit the *same* `Finding` shape via HTTP and are
-  called defensively — a model that fails can never block verification. (`app/risk.py`)
+Design highlights: vendored `reference_lib` (signatures/hashes match byte-for-byte); a
+flat-sum content computation per `spec/computation.md`; anomaly attribution that matches the
+labels (downstream `parent_hash_mismatch` from tampering is reported, cycle artifacts are
+not); and a statistical model **fit offline on clean chains** so it almost never
+false-positives the ~70% clean chains (F1 punishes over-flagging).
 
-See [the implementation plan](../.claude/plans/) for the full rationale and the event-day
-swap strategy (only `backend/app/adapters/` + the provisional schema change at kickoff).
+`STAT_MODEL_URL` enables a teammate's stronger statistical sidecar (`contracts/risk_plugin.md`);
+the backend scores fully standalone without it.
 
-## For teammates
+## Performance & scalability
 
-Start at **[`contracts/README.md`](contracts/README.md)**:
-- **Frontend** → `contracts/api.openapi.yaml` (Swagger UI, client codegen, or a Prism mock).
-- **Threat / price model devs** → `contracts/risk_plugin.md` (build `POST /assess`).
-- **Everyone** → the shared `Finding` and `VerificationReport` shapes are the backbone.
+Verification is **stateless and O(nodes)** — pure dictionary lookups + canonicalization +
+one Ed25519 verify per node — so capacity = single-instance throughput × workers × replicas.
 
-## Status
+- **Component breakdown dashboard** (`uv run python -m scripts.perf_report` →
+  [`bench/perf_report.html`](bench/perf_report.html), self-contained, opens in any browser):
+  per-verify time by component — **Ed25519 verify ~75%**, canonicalization+hash ~19%, everything
+  else (graph build, structural/mass-balance checks, statistical detector, cost/designation,
+  response assembly) <6% combined. Confirms the crypto verify is the floor.
+- **Profile-driven optimization** (`scripts/benchmark.py`): canonicalizing each node once
+  (memoized hash, reused for signature + content-hash + every child link) + a fast path in
+  `reference_lib._escape_string` cut CPU **2.35×** (14.2s → 6.1s per 1,000 verifies) with the
+  golden vectors still byte-identical. Single core ≈ **315 verifies/s**; the floor is now
+  Ed25519 verify itself.
+- **Multi-core / multi-instance** (`scripts/loadtest.py`): one container, 4 workers →
+  **~970 req/s, p95 30 ms, 0 errors**. Stateless replicas behind a load balancer scale ~linearly:
 
-Backend M0–M7 complete and tested (crypto seam, fixtures, pipeline, cost/designation, risk
-integration, HTTP API, Docker, test suite + scorecard). The attestation schema, canonical
-serialization rule, supplier registry format, and Ed25519 reference library are **swapped in
-at event-day** behind the `backend/app/adapters/` seam — no architectural changes needed.
+  ```bash
+  docker compose -f docker-compose.scale.yml up --build --scale backend=4   # nginx :8080 → N replicas
+  uv run python -m scripts.loadtest http://localhost:8080/verify --concurrency 32
+  ```
+- **Model fitting scales offline** (`scripts/fit_statistical.py`): a group-by(part, action) over
+  the historical ledger — parallelizable and replaceable with streaming quantile sketches
+  (t-digest) for incremental updates as the ledger grows to millions of attestations.
+- **Port decision:** the 2.35× Python win + horizontal scale-out meets the required scale; a Go
+  port of the hot path (Ed25519 + canonicalization, GIL-free) is the documented single-core lever
+  (~5–10×) if cost-density ever demands it — deliberately *not* taken here to protect the
+  byte-exact correctness that earns the score.
+
+## Governance
+
+The statistical baseline is a **policy artifact, not hidden code**: `data/stat_model.json` is
+**versioned** (`version`, `fitted_at`) and exposed at **`GET /v1/model`** (bands, thresholds,
+parts modeled) for oversight/audit. Thresholds/bands are data (government-tunable) separate from
+detection code, and every anomaly carries a human-readable `details` reason ("rate $110/hr exceeds
+the $105/hr band for BLDC motor") → review, appeal, due process. The model can be authority-signed
+(mirroring the anchor registry) so verifiers confirm an authentic, tamper-evident baseline.

@@ -1,0 +1,59 @@
+{
+  "generated_at": "2026-05-30T15:38:59+00:00",
+  "env": {
+    "python": "3.14.5",
+    "platform": "Windows-11-10.0.26200-SP0"
+  },
+  "corpus": {
+    "chains": 1000,
+    "nodes": 25433,
+    "nodes_per_chain": 25.4
+  },
+  "reps": 5,
+  "throughput_per_sec": 427.9,
+  "ms_per_verify": 2.337,
+  "components": [
+    {
+      "name": "Ed25519 verify",
+      "color": "#7c3aed",
+      "pct": 74.62,
+      "ms": 1.7438
+    },
+    {
+      "name": "Canonicalization + hash",
+      "color": "#2563eb",
+      "pct": 19.45,
+      "ms": 0.4544
+    },
+    {
+      "name": "Other deterministic checks",
+      "color": "#0891b2",
+      "pct": 2.96,
+      "ms": 0.0692
+    },
+    {
+      "name": "Statistical detector",
+      "color": "#059669",
+      "pct": 1.27,
+      "ms": 0.0297
+    },
+    {
+      "name": "Cost % + designation",
+      "color": "#dc2626",
+      "pct": 0.91,
+      "ms": 0.0213
+    },
+    {
+      "name": "Response assembly",
+      "color": "#64748b",
+      "pct": 0.56,
+      "ms": 0.013
+    },
+    {
+      "name": "Graph build",
+      "color": "#d97706",
+      "pct": 0.23,
+      "ms": 0.0054
+    }
+  ]
+}

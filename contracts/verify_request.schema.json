@@ -1,0 +1,23 @@
+{
+  "description": "Body of `POST /verify`. `attestations` stays as raw dicts for hash fidelity.",
+  "properties": {
+    "product_attestation_id": {
+      "title": "Product Attestation Id",
+      "type": "string"
+    },
+    "attestations": {
+      "items": {
+        "additionalProperties": true,
+        "type": "object"
+      },
+      "title": "Attestations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "product_attestation_id",
+    "attestations"
+  ],
+  "title": "VerifyRequest",
+  "type": "object"
+}

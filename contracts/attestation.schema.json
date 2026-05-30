@@ -1,0 +1,170 @@
+{
+  "$defs": {
+    "ActionType": {
+      "enum": [
+        "raw_material_supply",
+        "component_manufacture",
+        "subassembly",
+        "final_integration"
+      ],
+      "title": "ActionType",
+      "type": "string"
+    },
+    "Costs": {
+      "properties": {
+        "material_cad": {
+          "default": 0.0,
+          "title": "Material Cad",
+          "type": "number"
+        },
+        "labour_hours": {
+          "default": 0.0,
+          "title": "Labour Hours",
+          "type": "number"
+        },
+        "labour_cost_cad": {
+          "default": 0.0,
+          "title": "Labour Cost Cad",
+          "type": "number"
+        }
+      },
+      "title": "Costs",
+      "type": "object"
+    },
+    "Output": {
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "quantity_produced": {
+          "title": "Quantity Produced",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "quantity_produced",
+        "unit"
+      ],
+      "title": "Output",
+      "type": "object"
+    },
+    "Parent": {
+      "properties": {
+        "attestation_id": {
+          "title": "Attestation Id",
+          "type": "string"
+        },
+        "content_hash": {
+          "description": "SHA-256 (lowercase hex) of parent's canonical form (no signature).",
+          "title": "Content Hash",
+          "type": "string"
+        },
+        "quantity_consumed": {
+          "title": "Quantity Consumed",
+          "type": "number"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "attestation_id",
+        "content_hash",
+        "quantity_consumed",
+        "unit"
+      ],
+      "title": "Parent",
+      "type": "object"
+    },
+    "Signature": {
+      "properties": {
+        "algorithm": {
+          "default": "ed25519",
+          "title": "Algorithm",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value"
+      ],
+      "title": "Signature",
+      "type": "object"
+    }
+  },
+  "additionalProperties": true,
+  "description": "Documentation model (the verifier reads raw dicts, not this \u2014 see module docstring).",
+  "properties": {
+    "attestation_id": {
+      "title": "Attestation Id",
+      "type": "string"
+    },
+    "version": {
+      "default": "1.0",
+      "title": "Version",
+      "type": "string"
+    },
+    "supplier_id": {
+      "title": "Supplier Id",
+      "type": "string"
+    },
+    "timestamp": {
+      "description": "ISO-8601 UTC, Z suffix.",
+      "title": "Timestamp",
+      "type": "string"
+    },
+    "action_type": {
+      "$ref": "#/$defs/ActionType"
+    },
+    "performed_in_country": {
+      "description": "ISO 3166-1 alpha-2; drives Canadian-content attribution.",
+      "title": "Performed In Country",
+      "type": "string"
+    },
+    "parents": {
+      "items": {
+        "$ref": "#/$defs/Parent"
+      },
+      "title": "Parents",
+      "type": "array"
+    },
+    "output": {
+      "$ref": "#/$defs/Output"
+    },
+    "costs": {
+      "$ref": "#/$defs/Costs"
+    },
+    "signature": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Signature"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "attestation_id",
+    "supplier_id",
+    "timestamp",
+    "action_type",
+    "performed_in_country",
+    "output",
+    "costs"
+  ],
+  "title": "Attestation",
+  "type": "object"
+}
