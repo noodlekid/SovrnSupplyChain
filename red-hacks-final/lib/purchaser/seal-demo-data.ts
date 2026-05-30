@@ -16,8 +16,8 @@ import type {
   VerificationPayload,
 } from "./attestation-schema";
 
-// Sample product: a tactical parafoil recovery system assembled in Canada from
-// a mix of Canadian and foreign-supplied materials (~58.4% Canadian content).
+// Sample product: a tactical reconnaissance drone assembled in Canada from a mix
+// of Canadian and foreign-supplied parts (Canada 50% / China 30% content split).
 const ATTESTATIONS: SupplierAttestation[] = [
   {
     attestation_id: "att-anchor-0001",
@@ -27,8 +27,8 @@ const ATTESTATIONS: SupplierAttestation[] = [
     action_type: "raw_material_supply",
     performed_in_country: "FR",
     parents: [],
-    output: { name: "PN9 Ripstop Fabric", quantity_produced: 8.0, unit: "m2" },
-    costs: { material_cad: 360.0, labour_hours: 0.0, labour_cost_cad: 0.0 },
+    output: { name: "Carbon-Fiber Airframe Sheet", quantity_produced: 8.0, unit: "m2" },
+    costs: { material_cad: 140.0, labour_hours: 1.0, labour_cost_cad: 20.0 },
     signature: {
       algorithm: "ed25519",
       value:
@@ -44,11 +44,11 @@ const ATTESTATIONS: SupplierAttestation[] = [
     performed_in_country: "US",
     parents: [],
     output: {
-      name: "Steel Cutaway Hardware Set",
+      name: "Lithium-Polymer Battery Pack",
       quantity_produced: 1.0,
-      unit: "set",
+      unit: "pack",
     },
-    costs: { material_cad: 360.0, labour_hours: 1.0, labour_cost_cad: 40.0 },
+    costs: { material_cad: 200.0, labour_hours: 2.0, labour_cost_cad: 40.0 },
     signature: {
       algorithm: "ed25519",
       value:
@@ -63,8 +63,8 @@ const ATTESTATIONS: SupplierAttestation[] = [
     action_type: "raw_material_supply",
     performed_in_country: "CN",
     parents: [],
-    output: { name: "Nylon Webbing Spool", quantity_produced: 50.0, unit: "m" },
-    costs: { material_cad: 100.0, labour_hours: 0.5, labour_cost_cad: 10.0 },
+    output: { name: "Brushless Drive Motor Set", quantity_produced: 4.0, unit: "ea" },
+    costs: { material_cad: 540.0, labour_hours: 3.0, labour_cost_cad: 60.0 },
     signature: {
       algorithm: "ed25519",
       value:
@@ -79,8 +79,8 @@ const ATTESTATIONS: SupplierAttestation[] = [
     action_type: "raw_material_supply",
     performed_in_country: "CA",
     parents: [],
-    output: { name: "Bonded Nylon Thread", quantity_produced: 2000.0, unit: "m" },
-    costs: { material_cad: 150.0, labour_hours: 1.0, labour_cost_cad: 30.0 },
+    output: { name: "Aluminum Airframe Stock", quantity_produced: 1.0, unit: "set" },
+    costs: { material_cad: 100.0, labour_hours: 1.0, labour_cost_cad: 20.0 },
     signature: {
       algorithm: "ed25519",
       value:
@@ -95,8 +95,8 @@ const ATTESTATIONS: SupplierAttestation[] = [
     action_type: "component_fabrication",
     performed_in_country: "CA",
     parents: ["att-anchor-0004"],
-    output: { name: "Suspension Line Set", quantity_produced: 1.0, unit: "set" },
-    costs: { material_cad: 120.0, labour_hours: 4.0, labour_cost_cad: 120.0 },
+    output: { name: "Machined Landing Gear", quantity_produced: 1.0, unit: "set" },
+    costs: { material_cad: 60.0, labour_hours: 4.0, labour_cost_cad: 120.0 },
     signature: {
       algorithm: "ed25519",
       value:
@@ -111,8 +111,8 @@ const ATTESTATIONS: SupplierAttestation[] = [
     action_type: "component_fabrication",
     performed_in_country: "CA",
     parents: ["att-anchor-0001", "att-anchor-0004"],
-    output: { name: "Cut & Sewn Canopy", quantity_produced: 1.0, unit: "ea" },
-    costs: { material_cad: 100.0, labour_hours: 7.0, labour_cost_cad: 220.0 },
+    output: { name: "Carbon Fuselage Shell", quantity_produced: 1.0, unit: "ea" },
+    costs: { material_cad: 80.0, labour_hours: 7.0, labour_cost_cad: 140.0 },
     signature: {
       algorithm: "ed25519",
       value:
@@ -128,7 +128,7 @@ const ATTESTATIONS: SupplierAttestation[] = [
     performed_in_country: "CA",
     parents: ["att-anchor-0005", "att-anchor-0006"],
     output: {
-      name: "Canopy & Line Subassembly",
+      name: "Airframe & Propulsion Subassembly",
       quantity_produced: 1.0,
       unit: "ea",
     },
@@ -149,11 +149,11 @@ const ATTESTATIONS: SupplierAttestation[] = [
     performed_in_country: "CA",
     parents: ["att-anchor-0002", "att-anchor-0003", "att-anchor-0007"],
     output: {
-      name: "Tactical Parafoil Recovery System",
+      name: "Tactical Reconnaissance Drone",
       quantity_produced: 1.0,
       unit: "ea",
     },
-    costs: { material_cad: 82.0, labour_hours: 6.0, labour_cost_cad: 200.0 },
+    costs: { material_cad: 80.0, labour_hours: 6.0, labour_cost_cad: 200.0 },
     signature: {
       algorithm: "ed25519",
       value:
@@ -169,7 +169,7 @@ export const TAMPERED_PRODUCT_ID = "att-anchor-void";
 
 const VALID_SUMMARY: PurchaserSummary = {
   product_attestation_id: VERIFIED_PRODUCT_ID,
-  canadian_content_percentage: 58.4,
+  canadian_content_percentage: 50.0,
   designation: "made_in_canada",
   chain_valid: true,
   anomalies: [],
@@ -186,27 +186,27 @@ const TAMPERED_ANOMALIES: Anomaly[] = [
   {
     attestation_id: "att-anchor-0006",
     supplier_id: "sup-borealis-canopy",
-    type: "integrity",
+    type: "location",
     severity: "critical",
-    title: "Attestation modified after signing",
+    title: "Location spoofing",
     detail:
-      "The recomputed content hash does not match the signed Ed25519 digest. Labour cost appears altered from $320 to $90 after signature.",
+      "The company claimed a Canadian origin, but the attestation was signed from a Chinese ISP. The declared location does not match the network origin of the signing request.",
   },
   {
     attestation_id: "att-anchor-0003",
     supplier_id: "sup-yangtze",
-    type: "quantity",
+    type: "origin",
     severity: "warning",
-    title: "Quantity inconsistency across tiers",
+    title: "Component sourced from adversary nation",
     detail:
-      "Downstream attestations consume roughly 1.8x the nylon webbing this supplier attested to producing.",
+      "A critical drone component (brushless drive motors) originates from an adversary nation, in breach of procurement restrictions.",
   },
 ];
 
 const TAMPERED_PAYLOAD: VerificationPayload = {
   summary: {
     product_attestation_id: "att-anchor-0012",
-    canadian_content_percentage: 58.4,
+    canadian_content_percentage: 50.0,
     designation: "cannot_certify",
     chain_valid: false,
     anomalies: TAMPERED_ANOMALIES,
