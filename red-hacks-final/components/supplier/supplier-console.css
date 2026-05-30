@@ -1,0 +1,840 @@
+/* =========================================================================
+   PROVENANCE // Supplier Console — styles
+   Ported from the reference static HTML <style> block. All design tokens and
+   component classes are scoped under `.prov-root` so the oklch() vars and class
+   names can never collide with app/globals.css (which defines its own --accent
+   / --background). Imported by app/supplier/page.tsx.
+   ========================================================================= */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap");
+
+.prov-root {
+  --bg: oklch(0.205 0.014 258);
+  --canvas: oklch(0.172 0.014 260);
+  --canvas-dot: oklch(0.31 0.013 260);
+  --panel: oklch(0.232 0.013 258);
+  --panel-2: oklch(0.262 0.013 258);
+  --panel-3: oklch(0.305 0.013 258);
+  --line: oklch(0.315 0.012 258);
+  --line-2: oklch(0.4 0.012 258);
+  --txt-1: oklch(0.955 0.004 258);
+  --txt-2: oklch(0.745 0.011 258);
+  --txt-dim: oklch(0.565 0.012 258);
+  --accent: oklch(0.605 0.205 22);
+  --accent-soft: color-mix(in oklab, var(--accent) 16%, transparent);
+  --ok: oklch(0.74 0.13 160);
+  --warn: oklch(0.8 0.12 78);
+  --bad: oklch(0.645 0.2 25);
+  --c-raw: oklch(0.67 0.09 256);
+  --c-comp: oklch(0.71 0.1 208);
+  --c-sub: oklch(0.75 0.11 162);
+  --c-fin: oklch(0.78 0.12 86);
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--txt-1);
+  font-size: 13.2px;
+  -webkit-font-smoothing: antialiased;
+  height: 100vh;
+  overflow: hidden;
+  position: relative;
+}
+.prov-root *,
+.prov-root *::before,
+.prov-root *::after {
+  box-sizing: border-box;
+}
+.prov-root .mono {
+  font-family: var(--mono);
+  font-feature-settings: "zero" 1;
+}
+
+/* scrollbars */
+.prov-root .scroll::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.prov-root .scroll::-webkit-scrollbar-thumb {
+  background: var(--line-2);
+  border-radius: 5px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.prov-root .scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--txt-dim);
+  background-clip: padding-box;
+}
+.prov-root .scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ===== layout ===== */
+.prov-root.app-root {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+.prov-root .topbar {
+  height: 52px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  z-index: 30;
+}
+.prov-root .body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 380px;
+  min-height: 0;
+}
+.prov-root .rail-right {
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+  min-height: 0;
+  overflow: hidden;
+}
+.prov-root .canvas-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+/* ===== topbar bits ===== */
+.prov-root .logo-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--accent);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 60%, #000);
+}
+.prov-root .logo-mark span {
+  width: 13px;
+  height: 13px;
+  border: 2px solid #fff;
+  border-radius: 3px;
+  transform: rotate(45deg);
+  display: block;
+}
+.prov-root .env-tag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.prov-root .env-tag .mono {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--txt-2);
+}
+
+/* view toggle */
+.prov-root .view-toggle {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.prov-root .view-toggle button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 16px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--txt-dim);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.prov-root .view-toggle button:hover {
+  color: var(--txt-2);
+}
+.prov-root .view-toggle button[data-on="true"] {
+  background: var(--accent);
+  color: #fff;
+}
+.prov-root .auditor-badge {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 12px 6px 10px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+}
+.prov-root .topbar-issue {
+  margin: 0 !important;
+  padding: 9px 14px !important;
+  font-size: 12px !important;
+}
+.prov-root .id-switch {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 9px 5px 6px;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+}
+.prov-root .id-switch:hover {
+  border-color: var(--txt-dim);
+}
+.prov-root .ava {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  color: #08121f;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  flex: none;
+}
+.prov-root .ava.sm {
+  width: 24px;
+  height: 24px;
+  font-size: 9px;
+  border-radius: 5px;
+}
+.prov-root .id-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 320px;
+  max-height: 60vh;
+  overflow-y: auto;
+  background: var(--panel-2);
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  z-index: 50;
+  box-shadow: 0 18px 50px -12px rgba(0, 0, 0, 0.7);
+  padding: 6px;
+}
+.prov-root .id-menu-head {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--txt-dim);
+  padding: 8px 8px 6px;
+}
+.prov-root .id-menu-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+.prov-root .id-menu-row:hover {
+  background: var(--panel-3);
+}
+.prov-root .id-menu-row[data-on="true"] {
+  background: var(--accent-soft);
+  border-color: color-mix(in oklab, var(--accent) 40%, transparent);
+}
+
+/* ===== issue button ===== */
+.prov-root .btn-issue {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  font-size: 12.5px;
+  box-shadow: 0 2px 10px -3px color-mix(in oklab, var(--accent) 60%, transparent);
+}
+.prov-root .btn-issue:hover {
+  filter: brightness(1.08);
+}
+.prov-root .btn-issue:disabled {
+  opacity: 0.4;
+  cursor: default;
+  filter: none;
+}
+
+/* search + tier chips (canvas overlays) */
+.prov-root .search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.prov-root .search-box input {
+  flex: 1;
+  min-width: 0;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--txt-1);
+  font: inherit;
+  font-size: 12px;
+}
+.prov-root .search-box input::placeholder {
+  color: var(--txt-dim);
+}
+.prov-root .canvas-search {
+  background: var(--panel);
+  border-color: var(--line-2);
+  box-shadow: 0 4px 14px -6px #000;
+}
+.prov-root .tier-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  padding: 5px 8px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  box-shadow: 0 4px 14px -6px #000;
+  width: fit-content;
+}
+.prov-root .tier-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+  border: 1px solid var(--line-2);
+  background: var(--panel-2);
+  color: var(--txt-2);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+}
+.prov-root .tier-chip:hover {
+  border-color: var(--txt-dim);
+}
+.prov-root .tier-chip[data-collapsed="true"] {
+  background: var(--canvas);
+  color: var(--txt-dim);
+  border-style: dashed;
+}
+
+/* audit summary */
+.prov-root .stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.prov-root .stat-grid > div {
+  background: var(--panel);
+  padding: 12px;
+}
+.prov-root .stat-grid b {
+  display: block;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--txt-1);
+  line-height: 1;
+}
+.prov-root .stat-grid span {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--txt-dim);
+  margin-top: 5px;
+}
+
+/* audit tabs */
+.prov-root .audit-tabs {
+  display: flex;
+  gap: 18px;
+  margin-top: 12px;
+}
+.prov-root .audit-tabs button {
+  position: relative;
+  padding: 8px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--txt-dim);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.prov-root .audit-tabs button:hover {
+  color: var(--txt-2);
+}
+.prov-root .audit-tabs button[data-on="true"] {
+  color: var(--txt-1);
+}
+.prov-root .audit-tabs button[data-on="true"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent);
+}
+.prov-root .tab-count {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: var(--panel-3);
+  color: var(--txt-2);
+}
+.prov-root .tab-count[data-crit="true"] {
+  background: color-mix(in oklab, var(--bad) 22%, transparent);
+  color: var(--bad);
+}
+.prov-root .stat-click {
+  cursor: pointer;
+}
+.prov-root .stat-click:hover {
+  background: var(--panel-2) !important;
+}
+
+/* severity pills */
+.prov-root .sev-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 11px;
+  color: var(--txt-2);
+  border: 1px solid var(--line-2);
+}
+.prov-root .sev-pill b {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+.prov-root .sev-pill[data-sev="critical"] {
+  color: var(--bad);
+  border-color: color-mix(in oklab, var(--bad) 40%, transparent);
+  background: color-mix(in oklab, var(--bad) 8%, transparent);
+}
+.prov-root .sev-pill[data-sev="warning"] {
+  color: var(--warn);
+  border-color: color-mix(in oklab, var(--warn) 40%, transparent);
+  background: color-mix(in oklab, var(--warn) 8%, transparent);
+}
+
+/* finding cards */
+.prov-root .finding {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  background: var(--panel-2);
+}
+.prov-root .finding[data-sev="critical"] {
+  border-left: 3px solid var(--bad);
+}
+.prov-root .finding[data-sev="warning"] {
+  border-left: 3px solid var(--warn);
+}
+.prov-root .finding-head {
+  width: 100%;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font: inherit;
+}
+.prov-root .finding-head:hover {
+  background: var(--panel-3);
+}
+.prov-root .sev-tag {
+  display: inline-block;
+  vertical-align: middle;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1px 5px;
+  border-radius: 3px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.prov-root .finding-body {
+  padding: 0 12px 12px;
+}
+.prov-root .why-label {
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--txt-dim);
+  margin: 2px 0 6px;
+}
+.prov-root .why {
+  font-size: 11.5px;
+  color: var(--txt-2);
+  line-height: 1.55;
+  margin: 0 0 10px;
+  text-wrap: pretty;
+}
+.prov-root .btn-ghost.sm {
+  padding: 6px 11px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* ===== generic UI ===== */
+.prov-root .sub-label {
+  font-size: 10px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--txt-dim);
+  margin-bottom: 8px;
+}
+.prov-root .hint {
+  font-size: 11.5px;
+  color: var(--txt-dim);
+  line-height: 1.5;
+  margin: 0 0 14px;
+}
+.prov-root .empty {
+  text-align: center;
+  padding: 28px 12px;
+  color: var(--txt-dim);
+  font-size: 12px;
+  line-height: 1.5;
+  border: 1px dashed var(--line-2);
+  border-radius: 9px;
+}
+.prov-root .empty-rail {
+  padding: 40px 24px;
+  text-align: center;
+}
+.prov-root .ksum {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 6px;
+  padding: 9px 11px;
+  background: var(--accent-soft);
+  border-radius: 7px;
+  font-size: 11px;
+  color: var(--txt-2);
+}
+.prov-root .ksum .mono {
+  font-size: 10px;
+  color: var(--txt-dim);
+}
+
+/* inputs */
+.prov-root .inp {
+  width: 100%;
+  padding: 8px 10px;
+  background: var(--canvas);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  color: var(--txt-1);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+.prov-root .inp:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.prov-root select.inp {
+  cursor: pointer;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--txt-dim) 50%),
+    linear-gradient(135deg, var(--txt-dim) 50%, transparent 50%);
+  background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+.prov-root .money-inp {
+  display: flex;
+  align-items: center;
+  background: var(--canvas);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+}
+.prov-root .money-inp:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.prov-root .money-inp span {
+  padding: 0 4px 0 11px;
+  color: var(--txt-dim);
+  font-family: var(--mono);
+}
+.prov-root .money-inp .inp {
+  border: none;
+  box-shadow: none;
+  padding-left: 2px;
+}
+.prov-root .seg {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 10px;
+  background: var(--canvas);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--txt-2);
+  text-align: left;
+}
+.prov-root .seg[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--txt-1);
+}
+.prov-root .toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px;
+  background: var(--canvas);
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  cursor: pointer;
+  font: inherit;
+  margin-top: 4px;
+}
+.prov-root .toggle[data-on="true"] {
+  border-color: color-mix(in oklab, var(--accent) 45%, var(--line-2));
+}
+.prov-root .toggle-sm {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--line-2);
+  background: var(--canvas);
+  color: var(--txt-2);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  flex: none;
+}
+.prov-root .toggle-sm[data-on="true"] {
+  background: color-mix(in oklab, var(--bad) 18%, transparent);
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* buttons */
+.prov-root .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  font-size: 12px;
+}
+.prov-root .btn-primary:hover {
+  filter: brightness(1.08);
+}
+.prov-root .btn-primary:disabled {
+  opacity: 0.4;
+  cursor: default;
+  filter: none;
+}
+.prov-root .btn-ghost {
+  padding: 9px 15px;
+  background: var(--panel-3);
+  color: var(--txt-2);
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 500;
+  font-size: 12px;
+}
+.prov-root .btn-ghost:hover {
+  color: var(--txt-1);
+  border-color: var(--txt-dim);
+}
+.prov-root .x-btn {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--panel-3);
+  color: var(--txt-dim);
+  cursor: pointer;
+  flex: none;
+}
+.prov-root .x-btn:hover {
+  color: var(--bad);
+  border-color: var(--bad);
+}
+.prov-root .x-btn.lg {
+  width: 28px;
+  height: 28px;
+}
+.prov-root .ctl-btn {
+  display: grid;
+  place-items: center;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  color: var(--txt-2);
+  cursor: pointer;
+  font: inherit;
+  box-shadow: 0 2px 8px -3px #000;
+}
+.prov-root .ctl-btn:hover {
+  color: var(--txt-1);
+  border-color: var(--txt-dim);
+}
+
+/* code / hash */
+.prov-root .code-block {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--txt-2);
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 11px 13px;
+  margin: 0;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre;
+}
+.prov-root .hash-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 9px 11px;
+  background: var(--canvas);
+  border: 1px solid var(--line-2);
+  border-radius: 7px;
+}
+.prov-root .id-card {
+  padding: 12px;
+  background: var(--canvas);
+  border: 1px solid var(--line-2);
+  border-radius: 9px;
+}
+
+/* fact grid */
+.prov-root .fact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.prov-root .fact-grid > div {
+  background: var(--panel);
+  padding: 9px 11px;
+}
+.prov-root .fact-grid span {
+  display: block;
+  font-size: 9.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--txt-dim);
+  margin-bottom: 3px;
+}
+.prov-root .fact-grid b {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--txt-1);
+}
+.prov-root .ref-chip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-bottom: 5px;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+  color: var(--txt-1);
+}
+.prov-root .ref-chip:hover {
+  border-color: var(--txt-dim);
+  background: var(--panel-3);
+}
+.prov-root .ready-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 9px;
+  border: 1px solid var(--line-2);
+  background: var(--canvas);
+}
+.prov-root .ready-card[data-state="pass"] {
+  border-color: color-mix(in oklab, var(--ok) 40%, var(--line-2));
+  background: color-mix(in oklab, var(--ok) 8%, var(--canvas));
+}
+.prov-root .ready-card[data-state="warn"] {
+  border-color: color-mix(in oklab, var(--warn) 40%, var(--line-2));
+  background: color-mix(in oklab, var(--warn) 8%, var(--canvas));
+}
+.prov-root .ready-card[data-state="fail"] {
+  border-color: color-mix(in oklab, var(--bad) 40%, var(--line-2));
+  background: color-mix(in oklab, var(--bad) 8%, var(--canvas));
+}
+
+.prov-root input[type="number"]::-webkit-inner-spin-button {
+  opacity: 0.35;
+}

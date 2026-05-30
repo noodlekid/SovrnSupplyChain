@@ -1,9 +1,10 @@
 """F-35-scale capacity story for the investor pitch → a self-contained HTML chart.
 
-Anchors the provenance verifier against one of the most complex supply chains on Earth — the
-F-35 (~300,000 parts, ~2,100 suppliers). Every figure derives from the MEASURED baseline
-(970 supply-chain verifications/sec on one 4-vCPU container) plus clearly-stated assumptions,
-so the numbers hold up in a pitch. Pricing is gov-cloud (Canadian region) for data sovereignty.
+Framing: one verification = ONE product's Canadian-content chain. The F-35 is the worst-case single
+product (300k parts ≈ 12.5 s), not a fleet batch. Scale comes from portfolio breadth + incremental
+per-submission verification + re-audits — so an entire program's lifetime certification is a fraction
+of a single server-day. Every figure derives from the MEASURED baseline (970 verif/sec on one
+4-vCPU container). Pricing is gov-cloud (Canadian region) for data sovereignty.
 
 Usage:  uv run python -m scripts.f35_scale_report
 Output: bench/f35_scale_report.html
@@ -21,61 +22,55 @@ BENCH = ROOT / "bench"
 # --- MEASURED baseline (from loadtest.py / perf_report) ---
 VERIF_PER_SEC = 970          # one 4-vCPU container, p95 30 ms, 0 errors
 NODES_PER_CHAIN = 25.4       # training-corpus average attestations per chain
-# part-attestation verifies/sec/instance = 970 * 25.4 = 24,638 → modeled conservatively at 24,000
-PART_CHECKS_PER_SEC = 24_000
+PART_CHECKS_PER_SEC = 24_000  # 970 × 25.4 = 24,638 → modeled conservatively
 
 # --- Assumptions (swap these to re-scope) ---
-F35_PARTS = 300_000          # parts per F-35 (~1 attestation/part; deeper chains scale linearly)
+F35_PARTS = 300_000
 F35_SUPPLIERS = 2_100
+CAR_PARTS = 30_000
+PHONE_PARTS = 1_000
 FLEET = 88                   # Canada's F-35 order
+GLOBAL_FLEET = 3_000         # ~global program of record
 INSTANCE_COST_MONTH = 150    # gov-cloud Canadian-region 4-vCPU, on-demand (reserved ~40% less)
 ACCURACY = 97.8
 
 SEC_PER_DAY = 86_400
 SEC_PER_MONTH = 30 * SEC_PER_DAY
-SERVER_COUNTS = [1, 3, 5, 10, 20]
 
 
-def fmt_time(seconds: float) -> str:
-    if seconds < 1:
-        return f"{seconds * 1000:.0f} ms"
-    if seconds < 90:
-        return f"{seconds:.1f} s"
-    return f"{seconds / 60:.1f} min"
+def secs(s: float) -> str:
+    if s < 1:
+        return f"{s*1000:.0f} ms"
+    if s < 10:
+        return f"{s:.2f} s"
+    return f"{s:.1f} s"
 
 
 def build_data() -> dict:
-    fleet_parts = FLEET * F35_PARTS
-    per_instance_day = PART_CHECKS_PER_SEC * SEC_PER_DAY
-    jet_time = F35_PARTS / PART_CHECKS_PER_SEC
-    fleet_time_1 = fleet_parts / PART_CHECKS_PER_SEC
-    cost_fleet_once = (fleet_time_1 / SEC_PER_MONTH) * INSTANCE_COST_MONTH
-    headroom = per_instance_day / fleet_parts
-    fleet_load_pct = 100.0 * fleet_parts / per_instance_day
-
-    curve = [{"servers": n, "minutes": round(fleet_parts / (PART_CHECKS_PER_SEC * n) / 60, 2)}
-             for n in SERVER_COUNTS]
-
+    pcs = PART_CHECKS_PER_SEC
+    cap_day = pcs * SEC_PER_DAY
+    cost_node = INSTANCE_COST_MONTH / (pcs * SEC_PER_MONTH)
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "measured": {"verif_per_sec": VERIF_PER_SEC, "part_checks_per_sec": PART_CHECKS_PER_SEC,
+        "measured": {"verif_per_sec": VERIF_PER_SEC, "part_checks_per_sec": pcs,
                      "p95_ms": 30, "accuracy": ACCURACY},
         "assume": {"parts": F35_PARTS, "suppliers": F35_SUPPLIERS, "fleet": FLEET,
-                   "instance_cost_month": INSTANCE_COST_MONTH},
-        "jet": {"parts": F35_PARTS, "time_str": fmt_time(jet_time)},
-        "fleet": {
-            "jets": FLEET, "parts": fleet_parts,
-            "time_1srv": fmt_time(fleet_time_1),
-            "time_20srv": fmt_time(fleet_parts / (PART_CHECKS_PER_SEC * 20)),
-            "cost_once": round(cost_fleet_once, 2),
-            "curve": curve,
-        },
+                   "global_fleet": GLOBAL_FLEET, "instance_cost_month": INSTANCE_COST_MONTH},
+        "products": [
+            {"name": "Smartphone (~1,000 parts)", "parts": PHONE_PARTS, "secs": PHONE_PARTS / pcs},
+            {"name": "Automobile (~30,000 parts)", "parts": CAR_PARTS, "secs": CAR_PARTS / pcs},
+            {"name": "F-35 jet (300,000 parts)", "parts": F35_PARTS, "secs": F35_PARTS / pcs},
+        ],
+        "jet_time": secs(F35_PARTS / pcs),
+        "phone_time": secs(PHONE_PARTS / pcs),
+        "car_time": secs(CAR_PARTS / pcs),
         "capacity": {
-            "per_instance_day": per_instance_day,
-            "fleet_parts": fleet_parts,
-            "headroom_per_day": round(headroom),
-            "fleet_load_pct": round(fleet_load_pct, 2),
+            "f35_per_day": round(cap_day / F35_PARTS),
+            "canada_pct": round(100 * FLEET * F35_PARTS / cap_day, 2),
+            "global_pct": round(100 * GLOBAL_FLEET * F35_PARTS / cap_day, 1),
         },
+        "cost": {"canada": round(cost_node * FLEET * F35_PARTS, 2),
+                 "global": round(cost_node * GLOBAL_FLEET * F35_PARTS, 2)},
         "ha_cost_month": 3 * INSTANCE_COST_MONTH,
     }
 
@@ -98,8 +93,7 @@ _HTML = r"""<!doctype html>
     font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
   .wrap{max-width:1080px;margin:0 auto;padding:36px 26px}
   h1{font-size:28px;margin:0 0 6px;letter-spacing:-.5px}
-  .sub{color:var(--muted);margin:0 0 26px;font-size:16px}
-  .sub b{color:var(--ink)}
+  .sub{color:var(--muted);margin:0 0 26px;font-size:16px} .sub b{color:var(--ink)}
   .cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:14px}
   .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px}
   .card .n{font-size:30px;font-weight:800;letter-spacing:-1px} .card .n small{font-size:15px;font-weight:600;color:var(--muted)}
@@ -121,12 +115,12 @@ _HTML = r"""<!doctype html>
 
   <div class="panels">
     <div class="panel">
-      <h2>Verify Canada's entire F-35 fleet — time vs. servers</h2>
-      <p class="cap">All 88 jets, every part. Linear scaling: double the servers, halve the time — same code, no redesign.</p>
-      <canvas id="fleetChart" height="230"></canvas>
+      <h2>One verification = one product — in seconds</h2>
+      <p class="cap">An F-35 (300k parts) is the worst case at ~12.5 s; a car ~1.25 s; a phone milliseconds. All on one server.</p>
+      <canvas id="latChart" height="230"></canvas>
     </div>
     <div class="panel">
-      <h2>Daily capacity — one gov-cloud server</h2>
+      <h2>An entire program is a fraction of one server-day</h2>
       <p class="cap" id="capCap"></p>
       <canvas id="capChart" height="230"></canvas>
     </div>
@@ -140,52 +134,51 @@ _HTML = r"""<!doctype html>
 </div><script>
 const D = __DATA__;
 const nf = n => n.toLocaleString();
-const big = n => n>=1e9 ? (n/1e9).toFixed(2)+" B" : n>=1e6 ? (n/1e6).toFixed(1)+" M" : nf(n);
 
 document.getElementById('sub').innerHTML =
   `An F-35 has <b>${nf(D.assume.parts)} parts</b> from <b>${nf(D.assume.suppliers)} suppliers</b> — one of the most complex `
-  + `supply chains on Earth. Here's how the verifier handles it, on Canadian gov-cloud.`;
+  + `supply chains on Earth. You verify <b>one product</b> to certify its Canadian content; here's how that scales.`;
 
 const cards = [
-  [`${D.jet.time_str}`, `Verify one F-35 — all ${nf(D.assume.parts)} parts (1 server)`],
-  [`${D.fleet.time_1srv}<small> &rarr; ${D.fleet.time_20srv}</small>`, `Verify all ${D.fleet.jets} Canadian F-35s (1 &rarr; 20 servers)`],
-  [D.fleet.cost_once<1?`~${Math.round(D.fleet.cost_once*100)}&cent;`:`$${D.fleet.cost_once.toFixed(2)}`, `Compute cost to verify the whole fleet's ${big(D.fleet.parts)} parts`],
-  [`${nf(D.capacity.headroom_per_day)}&times;<small> / day</small>`, `Times one server could re-verify the entire fleet, daily`],
+  [`${D.jet_time}`, `Verify one F-35 — all ${nf(D.assume.parts)} parts (the most complex product)`],
+  [`${D.phone_time} / ${D.car_time}`, `A phone / a car — typical products are instant`],
+  [`~${nf(D.capacity.f35_per_day)}<small> / day</small>`, `F-35-complexity products one server can verify`],
+  [`${D.capacity.canada_pct}%`, `of one server-day to certify Canada's entire 88-jet program (lifetime)`],
 ];
 document.getElementById('cards').innerHTML = cards.map(([n,l])=>
   `<div class="card"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
 document.getElementById('trust').innerHTML =
   `&#10003; ${D.measured.accuracy}% fraud-detection accuracy &nbsp;&middot;&nbsp; ${D.measured.p95_ms} ms per check &nbsp;&middot;&nbsp; ${nf(D.ha_cost_month)} CAD/mo for a 3-server high-availability deployment`;
 
-new Chart(document.getElementById('fleetChart'),{type:'bar',
-  data:{labels:D.fleet.curve.map(p=>p.servers+(p.servers===1?' server':' servers')),
-    datasets:[{data:D.fleet.curve.map(p=>p.minutes),backgroundColor:'#1d4ed8',borderRadius:6}]},
-  options:{plugins:{legend:{display:false},
-    tooltip:{callbacks:{label:c=>` ${c.parsed.y} min to verify all ${D.fleet.jets} jets`}}},
-    scales:{x:{grid:{display:false}},y:{title:{display:true,text:'minutes to verify the full fleet'},
-      grid:{color:'#eef2f7'},beginAtZero:true}}}});
+new Chart(document.getElementById('latChart'),{type:'bar',
+  data:{labels:D.products.map(p=>p.name),
+    datasets:[{data:D.products.map(p=>p.secs),backgroundColor:['#1d4ed8','#1d4ed8','#b91c1c'],borderRadius:6}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false},
+    tooltip:{callbacks:{label:c=>` ${c.parsed.x < 1 ? Math.round(c.parsed.x*1000)+' ms' : c.parsed.x.toFixed(2)+' s'} to verify`}}},
+    scales:{x:{title:{display:true,text:'seconds to verify the full provenance chain'},grid:{color:'#eef2f7'},beginAtZero:true},
+      y:{grid:{display:false}}}}});
 
 document.getElementById('capCap').innerHTML =
-  `Verifying all ${D.fleet.jets} jets' provenance once uses just <b>${D.capacity.fleet_load_pct}%</b> of a single server's day.`;
+  `Certifying every jet Canada will ever field (all 88, over a decade) = <b>${D.capacity.canada_pct}%</b> of a single server-day. The entire global program ~${D.capacity.global_pct}%.`;
 new Chart(document.getElementById('capChart'),{type:'doughnut',
-  data:{labels:['Canada’s full F-35 fleet (once/day)','Spare capacity'],
-    datasets:[{data:[D.capacity.fleet_load_pct, 100-D.capacity.fleet_load_pct],
+  data:{labels:["Canada's entire F-35 program (lifetime)",'Spare capacity (same day)'],
+    datasets:[{data:[D.capacity.canada_pct, 100-D.capacity.canada_pct],
       backgroundColor:['#b91c1c','#e2e8f0'],borderWidth:0}]},
   options:{cutout:'68%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}},
-    tooltip:{callbacks:{label:c=>` ${c.label}: ${c.parsed}%`}}}}});
+    tooltip:{callbacks:{label:c=>` ${c.label}: ${c.parsed}% of one server-day`}}}}});
 
 document.getElementById('why').innerHTML = [
-  `<b>Stateless by design</b> — add servers, get proportional capacity. No bottleneck, ever.`,
+  `<b>Scale = breadth, not one fleet</b> — the whole federal procurement portfolio, every supplier submission verified as it arrives, re-verified on audits.`,
   `<b>Canadian gov-cloud regions</b> — data never leaves Canada (sovereignty for a defence program).`,
-  `<b>${nf(D.assume.suppliers)} suppliers = ${nf(D.assume.suppliers)} keys</b>, instant O(1) lookups — supplier count never slows it down.`,
-  `<b>Conservative</b> — these figures ignore our caching layer, which cuts repeat work ~10&times; in production.`,
+  `<b>Stateless</b> — add servers for proportional capacity; ${nf(D.assume.suppliers)} suppliers = O(1) key lookups, never a bottleneck.`,
+  `<b>Conservative</b> — figures ignore our caching layer, which cuts repeat work ~10&times; in production.`,
 ].map(t=>`<li>${t}</li>`).join('');
 
 document.getElementById('foot').innerHTML =
   `<b>Measured:</b> ${nf(D.measured.verif_per_sec)} supply-chain verifications/sec (≈${nf(D.measured.part_checks_per_sec)} part-checks/sec) on one 4-vCPU container, `
-  + `p95 ${D.measured.p95_ms} ms, 0 errors, ${D.measured.accuracy}% accuracy. &nbsp;<b>Modeled:</b> ≈1 attestation/part (deeper chains scale linearly); `
-  + `gov-cloud Canadian-region 4-vCPU ≈ $${D.assume.instance_cost_month}/mo on-demand (reserved ~40% less); ${D.fleet.jets}-jet fleet. `
-  + `Excludes the production cache (×10 at reuse) — conservative. Generated ${D.generated_at}.`;
+  + `p95 ${D.measured.p95_ms} ms, 0 errors, ${D.measured.accuracy}% accuracy. &nbsp;<b>Modeled:</b> ≈1 attestation/part (deeper multi-step chains scale linearly, ~3–4×); `
+  + `gov-cloud Canadian-region 4-vCPU ≈ $${D.assume.instance_cost_month}/mo on-demand (reserved ~40% less). `
+  + `Cost to certify a whole program: Canada ~$${D.cost.canada}, global ~$${D.cost.global}. Excludes the production cache (×10). Generated ${D.generated_at}.`;
 </script></body></html>"""
 
 
@@ -194,13 +187,10 @@ def main() -> None:
     BENCH.mkdir(exist_ok=True)
     out = BENCH / "f35_scale_report.html"
     out.write_text(render_html(d), encoding="utf-8")
-    print(f"One F-35 ({d['assume']['parts']:,} parts): {d['jet']['time_str']} on 1 server")
-    print(f"Full {d['fleet']['jets']}-jet fleet ({d['fleet']['parts']:,} parts): "
-          f"{d['fleet']['time_1srv']} (1 srv) -> {d['fleet']['time_20srv']} (20 srv)")
-    print(f"Cost to verify the whole fleet once: ${d['fleet']['cost_once']:.2f}")
-    print(f"Fleet daily load = {d['capacity']['fleet_load_pct']}% of one server "
-          f"({d['capacity']['headroom_per_day']:,}x headroom/day)")
-    print(f"3-server HA deployment: ${d['ha_cost_month']:,}/mo on-demand")
+    print(f"One F-35 ({F35_PARTS:,} parts): {d['jet_time']}  |  phone {d['phone_time']}  car {d['car_time']}")
+    print(f"One server = {d['capacity']['f35_per_day']:,} F-35-equivalents/day")
+    print(f"Canada program = {d['capacity']['canada_pct']}% of a server-day; global = {d['capacity']['global_pct']}%")
+    print(f"Cost to certify whole program: Canada ${d['cost']['canada']}, global ${d['cost']['global']}")
     print(f"wrote {out}")
 
 

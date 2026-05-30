@@ -1,0 +1,7 @@
+{
+  "203.0.113.10":  { "country": "CA", "region": "Ontario",  "asn": 812,    "asn_org": "Rogers Communications", "network_type": "residential" },
+  "198.51.100.23": { "country": "CA", "region": "Quebec",   "asn": 577,    "asn_org": "Bell Canada",           "network_type": "business" },
+  "45.83.91.7":    { "country": "RU", "region": "Moscow",   "asn": 51852,  "asn_org": "Private Layer INC",     "network_type": "vpn" },
+  "104.21.5.9":    { "country": "US", "region": "California","asn": 13335,  "asn_org": "Cloudflare (hosting)",  "network_type": "hosting" },
+  "185.220.101.5": { "country": "DE", "region": "Hesse",    "asn": 208294, "asn_org": "Tor exit relay",        "network_type": "tor" }
+}

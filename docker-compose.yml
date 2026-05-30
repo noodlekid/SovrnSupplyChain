@@ -1,17 +1,33 @@
-# Cryptographic Provenance — verification backend.
-# The grader runs `docker compose up` and POSTs chains to http://localhost:8000/verify.
+# Cryptographic Provenance — full demo stack.
+#   docker compose up --build
+#   → frontend  http://localhost:3000   (supplier console, scan, purchaser verification)
+#   → backend   http://localhost:8000   (POST /verify ; Swagger UI at /docs)
+#
+# The frontend's server-side BFF calls the backend (and, for the threat model, submission-risk)
+# container-to-container over the compose network — so the browser only talks same-origin (no CORS).
 
 services:
   backend:
     build: ./backend
     ports:
-      - "8000:8000"          # POST /verify ; Swagger UI at /docs
-    # environment:
-    #   # Optional: a teammate's stronger chain-statistical model (the pivot target).
-    #   # Enabling it AUGMENTS the in-process baseline; the backend scores fine without it.
-    #   - STAT_MODEL_URL=http://stat-model:8000
-    # depends_on: [stat-model]
+      - "8000:8000"
 
-  # stat-model:
-  #   build: ./stat-model          # implements POST /assess (chain in → {anomalies:[...]})
+  web:
+    build: ./red-hacks-final
+    ports:
+      - "3000:3000"
+    environment:
+      - BACKEND_URL=http://backend:8000
+      - SUBMISSION_RISK_URL=http://submission-risk:8002   # used by the submission / threat-model flow
+    depends_on:
+      - backend
+      - submission-risk
+
+  submission-risk:             # POST /assess — connection/browser risk for auditors (threat model)
+    build: ./submission-risk
+    ports:
+      - "8002:8002"
+
+  # stat-model:                 # optional chain-statistical sidecar (set STAT_MODEL_URL on backend)
+  #   build: ./stat-model
   #   ports: ["8001:8000"]

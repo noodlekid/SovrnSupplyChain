@@ -1,0 +1,14 @@
+{
+  "version": "1.0",
+  "updated_at": "2026-05-30T00:00:00Z",
+  "weights": { "low": 8, "medium": 20, "high": 34 },
+  "bands": { "low": [0, 29], "medium": [30, 59], "high": [60, 100] },
+  "signals": {
+    "ip_geo": true,
+    "ip_type": true,
+    "locale": true,
+    "timezone": true,
+    "velocity": true,
+    "device": true
+  }
+}

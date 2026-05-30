@@ -1,0 +1,241 @@
+{
+  "product_attestation_id": "att-anchor-0012",
+  "attestations": [
+    {
+      "attestation_id": "att-anchor-0001",
+      "version": "1.0",
+      "supplier_id": "sup-porcher-demo",
+      "timestamp": "2026-03-06T09:00:00Z",
+      "action_type": "raw_material_supply",
+      "performed_in_country": "FR",
+      "parents": [],
+      "output": {
+        "name": "PN9 Ripstop Fabric",
+        "quantity_produced": 8.0,
+        "unit": "m2"
+      },
+      "costs": {
+        "material_cad": 360.0,
+        "labour_hours": 0.0,
+        "labour_cost_cad": 0.0
+      },
+      "signature": {
+        "algorithm": "ed25519",
+        "value": "2xiYcG0wCBBr6mJ7f2n+VciqApyZlbxL0zPiZ8YEXlvf6Q94mu1jN0WDkoF2Jegdj0fw4Yw71hJ7Yky2PGVQBA=="
+      }
+    },
+    {
+      "attestation_id": "att-anchor-0002",
+      "version": "1.0",
+      "supplier_id": "sup-falltech",
+      "timestamp": "2026-03-07T11:00:00Z",
+      "action_type": "raw_material_supply",
+      "performed_in_country": "US",
+      "parents": [],
+      "output": {
+        "name": "Steel Cutaway Hardware Set",
+        "quantity_produced": 1.0,
+        "unit": "set"
+      },
+      "costs": {
+        "material_cad": 400.0,
+        "labour_hours": 0.0,
+        "labour_cost_cad": 0.0
+      },
+      "signature": {
+        "algorithm": "ed25519",
+        "value": "azpNM8GxCXl8YBdooSdXCuJAwIqqMJrEPFfqf7XvekK4xN06/7MpRK2nBSi+m5NHbZfPIuhSbfou1ItOCDYiAw=="
+      }
+    },
+    {
+      "attestation_id": "att-anchor-0003",
+      "version": "1.0",
+      "supplier_id": "sup-yangtze",
+      "timestamp": "2026-03-08T03:00:00Z",
+      "action_type": "raw_material_supply",
+      "performed_in_country": "CN",
+      "parents": [],
+      "output": {
+        "name": "Nylon Webbing Spool",
+        "quantity_produced": 50.0,
+        "unit": "m"
+      },
+      "costs": {
+        "material_cad": 110.0,
+        "labour_hours": 0.0,
+        "labour_cost_cad": 0.0
+      },
+      "signature": {
+        "algorithm": "ed25519",
+        "value": "cywWhRt5HShu5xJnsx/b3J9DOML2ZaG1KC+Itu2Q/gIsaMvWNWS15tdeQqBsZKSZqsrBcRpE6Wx44d55kSBQBg=="
+      }
+    },
+    {
+      "attestation_id": "att-anchor-0004",
+      "version": "1.0",
+      "supplier_id": "sup-maplethread",
+      "timestamp": "2026-03-09T14:00:00Z",
+      "action_type": "raw_material_supply",
+      "performed_in_country": "CA",
+      "parents": [],
+      "output": {
+        "name": "Bonded Nylon Thread",
+        "quantity_produced": 2000.0,
+        "unit": "m"
+      },
+      "costs": {
+        "material_cad": 180.0,
+        "labour_hours": 0.0,
+        "labour_cost_cad": 0.0
+      },
+      "signature": {
+        "algorithm": "ed25519",
+        "value": "1e+0txZkLjS/4Tn+cDHxT9XavgAGfZLCoFV83eMlTLDrQmyP9fO9wRzSpwn4OCopxDcncdm6ikJ+khFqFW5pCw=="
+      }
+    },
+    {
+      "attestation_id": "att-anchor-0005",
+      "version": "1.0",
+      "supplier_id": "sup-laurentian-lines",
+      "timestamp": "2026-03-12T10:00:00Z",
+      "action_type": "component_manufacture",
+      "performed_in_country": "CA",
+      "parents": [
+        {
+          "attestation_id": "att-anchor-0004",
+          "content_hash": "3f20f1945e711c89c82dfd59ecda70bd884b62723b08c0ae0f47c99c5dab961d",
+          "quantity_consumed": 1000.0,
+          "unit": "m"
+        }
+      ],
+      "output": {
+        "name": "Suspension Line Set",
+        "quantity_produced": 1.0,
+        "unit": "set"
+      },
+      "costs": {
+        "material_cad": 120.0,
+        "labour_hours": 4.0,
+        "labour_cost_cad": 120.0
+      },
+      "signature": {
+        "algorithm": "ed25519",
+        "value": "gXaoaO9fXTFGLR1fCWB017Gamvvt7raE087PSGjDIQVh4nZsaaYYonglBBPwEh921G9PtcW9ikFAR3zZ0whUDg=="
+      }
+    },
+    {
+      "attestation_id": "att-anchor-0006",
+      "version": "1.0",
+      "supplier_id": "sup-borealis-canopy",
+      "timestamp": "2026-03-15T16:00:00Z",
+      "action_type": "component_manufacture",
+      "performed_in_country": "CA",
+      "parents": [
+        {
+          "attestation_id": "att-anchor-0001",
+          "content_hash": "fb6b1939635f1fbfd17812043908d5d5c048cb9c9535db76794537cafdf55ee4",
+          "quantity_consumed": 6.0,
+          "unit": "m2"
+        },
+        {
+          "attestation_id": "att-anchor-0004",
+          "content_hash": "3f20f1945e711c89c82dfd59ecda70bd884b62723b08c0ae0f47c99c5dab961d",
+          "quantity_consumed": 500.0,
+          "unit": "m"
+        }
+      ],
+      "output": {
+        "name": "Cut & Sewn Canopy",
+        "quantity_produced": 1.0,
+        "unit": "ea"
+      },
+      "costs": {
+        "material_cad": 100.0,
+        "labour_hours": 7.0,
+        "labour_cost_cad": 90.0
+      },
+      "signature": {
+        "algorithm": "ed25519",
+        "value": "vzC+wB3auqppJ4sVupioHFiNbkysXXUDbFVGxOMc9bduiQ1Re32tZN4RdDNBCPShsAkf9FwXgRwW/5ZOeCnCDg=="
+      }
+    },
+    {
+      "attestation_id": "att-anchor-0007",
+      "version": "1.0",
+      "supplier_id": "sup-prairie-rigging",
+      "timestamp": "2026-03-17T13:00:00Z",
+      "action_type": "subassembly",
+      "performed_in_country": "CA",
+      "parents": [
+        {
+          "attestation_id": "att-anchor-0005",
+          "content_hash": "dd0aa6b5563f062b1123bdd5db39ded641975605e1ad1ff008f91900b7255226",
+          "quantity_consumed": 1.0,
+          "unit": "set"
+        },
+        {
+          "attestation_id": "att-anchor-0006",
+          "content_hash": "984b2050fe74f20bc7054d3d286fca393af66fbd0a485490c1643978fdf4d381",
+          "quantity_consumed": 1.0,
+          "unit": "ea"
+        }
+      ],
+      "output": {
+        "name": "Canopy & Line Subassembly",
+        "quantity_produced": 1.0,
+        "unit": "ea"
+      },
+      "costs": {
+        "material_cad": 40.0,
+        "labour_hours": 8.0,
+        "labour_cost_cad": 160.0
+      },
+      "signature": {
+        "algorithm": "ed25519",
+        "value": "eb4xvSNg/taWMRdmKBqNQahXReD0MqEe9012FUGCCt8GYbAKE+mnxW47MyF0RAeT88SufsrdjhWRFDr2K1a4DQ=="
+      }
+    },
+    {
+      "attestation_id": "att-anchor-0012",
+      "version": "1.0",
+      "supplier_id": "sup-northwind-rigging",
+      "timestamp": "2026-03-18T09:00:00Z",
+      "action_type": "final_integration",
+      "performed_in_country": "CA",
+      "parents": [
+        {
+          "attestation_id": "att-anchor-0002",
+          "content_hash": "7d1f2cf7dfd73b2884356911800f9df5b0d14da80b8c25ff419d6772872be3b5",
+          "quantity_consumed": 1.0,
+          "unit": "set"
+        },
+        {
+          "attestation_id": "att-anchor-0003",
+          "content_hash": "f17fbcd24c8d7058d7f377faf3d9dad50650f769fc92b3c17eb0c207e4dcd2b3",
+          "quantity_consumed": 30.0,
+          "unit": "m"
+        },
+        {
+          "attestation_id": "att-anchor-0007",
+          "content_hash": "443e64723d68dde7686e5efa50483d237c64195064c745ab8c46c51e160a9216",
+          "quantity_consumed": 1.0,
+          "unit": "ea"
+        }
+      ],
+      "output": {
+        "name": "Tactical Parafoil Recovery System",
+        "quantity_produced": 1.0,
+        "unit": "ea"
+      },
+      "costs": {
+        "material_cad": 82.0,
+        "labour_hours": 6.0,
+        "labour_cost_cad": 200.0
+      },
+      "signature": {
+        "algorithm": "ed25519",
+        "value": "ok9ClNgjAwCP7MzvGdRJ9tHIMZd7VmTojDm0qIGBwg08FBA1mWMQbI2YG6iKp9qCzX6yXu43qaBMyvNVxbk4Bw=="
+      }
+    }
+  ]
+}
