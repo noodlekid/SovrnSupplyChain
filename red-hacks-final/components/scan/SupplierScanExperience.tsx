@@ -31,7 +31,7 @@ export function SupplierScanExperience() {
   const router = useRouter();
   const { setVideoRef, isActive, error, start, stop } = useCamera();
   const [capturing, setCapturing] = useState(false);
-  const [sample, setSample] = useState<DemoSample>("verified");
+  const [sample, setSample] = useState<DemoSample>("tampered");
   const hasCapturedRef = useRef(false);
 
   const selectedProductId =
