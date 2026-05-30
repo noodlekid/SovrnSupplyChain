@@ -1,0 +1,36 @@
+# Cryptographic Provenance — full stack for the scoring harness + demo.
+#
+# Default run (`docker compose up`) starts the scored backend plus both ML sidecar
+# stubs. The backend talks to the sidecars by service name; because the stubs return
+# no findings, the system is fully functional today and "just works" once a teammate
+# replaces a stub with their real model (no backend change needed).
+
+services:
+  backend:
+    build: ./backend
+    ports:
+      - "8000:8000"          # Swagger UI at http://localhost:8000/docs
+    environment:
+      - THREAT_MODEL_URL=http://threat-model:8000
+      - PRICE_MODEL_URL=http://price-model:8000
+      - SEED_DEMO=1
+    depends_on:
+      - threat-model
+      - price-model
+
+  threat-model:
+    build: ./threat-model
+    ports:
+      - "8001:8000"
+
+  price-model:
+    build: ./price-model
+    ports:
+      - "8002:8000"
+
+  # frontend:
+  #   Owned by the frontend teammate (supplier + purchaser UIs). Add a ./frontend
+  #   Dockerfile, then uncomment. It talks to the backend at http://localhost:8000.
+  #   build: ./frontend
+  #   ports: ["5173:5173"]
+  #   depends_on: [backend]

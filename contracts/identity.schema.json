@@ -1,0 +1,112 @@
+{
+  "$defs": {
+    "IdentityStatus": {
+      "enum": [
+        "ACTIVE",
+        "SUSPENDED",
+        "REVOKED"
+      ],
+      "title": "IdentityStatus",
+      "type": "string"
+    },
+    "Role": {
+      "enum": [
+        "SUPPLIER",
+        "AUDITOR",
+        "AUTHORITY"
+      ],
+      "title": "Role",
+      "type": "string"
+    }
+  },
+  "description": "A supplier, auditor, or the governing authority \u2014 anchored to a public key.",
+  "properties": {
+    "id": {
+      "description": "Stable, namespaced, opaque handle, e.g. 'supplier:acme-aero'.",
+      "title": "Id",
+      "type": "string"
+    },
+    "role": {
+      "$ref": "#/$defs/Role"
+    },
+    "display_name": {
+      "title": "Display Name",
+      "type": "string"
+    },
+    "jurisdiction": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "ISO country code of operation.",
+      "title": "Jurisdiction"
+    },
+    "keyid": {
+      "description": "Thumbprint of public_key \u2014 the cryptographic anchor.",
+      "title": "Keyid",
+      "type": "string"
+    },
+    "public_key": {
+      "description": "Ed25519 verifying key (multibase/PEM/hex).",
+      "title": "Public Key",
+      "type": "string"
+    },
+    "status": {
+      "$ref": "#/$defs/IdentityStatus",
+      "default": "ACTIVE"
+    },
+    "valid_from": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Valid From"
+    },
+    "valid_to": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Valid To"
+    },
+    "vouched_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "AUTHORITY id that admitted this identity.",
+      "title": "Vouched By"
+    }
+  },
+  "required": [
+    "id",
+    "role",
+    "display_name",
+    "keyid",
+    "public_key"
+  ],
+  "title": "Identity",
+  "type": "object"
+}

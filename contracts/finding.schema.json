@@ -1,0 +1,165 @@
+{
+  "$defs": {
+    "FindingCategory": {
+      "enum": [
+        "integrity_violation",
+        "unknown_signer",
+        "replay",
+        "missing_reference",
+        "cycle",
+        "impossible_ordering",
+        "unit_mismatch",
+        "quantity_inconsistency",
+        "incomplete_data",
+        "suspicious_submission",
+        "price_anomaly"
+      ],
+      "title": "FindingCategory",
+      "type": "string"
+    },
+    "FindingSource": {
+      "enum": [
+        "crypto",
+        "structural",
+        "mass_balance",
+        "completeness",
+        "threat_model",
+        "price_model"
+      ],
+      "title": "FindingSource",
+      "type": "string"
+    },
+    "FindingSubject": {
+      "properties": {
+        "attestation_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Attestation Ids",
+          "type": "array"
+        },
+        "supplier_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Supplier Ids",
+          "type": "array"
+        },
+        "edge": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Edge"
+        },
+        "product": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Product"
+        }
+      },
+      "title": "FindingSubject",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "description": "The universal currency. Deterministic checks AND both ML models emit this.",
+  "properties": {
+    "id": {
+      "title": "Id",
+      "type": "string"
+    },
+    "category": {
+      "$ref": "#/$defs/FindingCategory"
+    },
+    "source": {
+      "$ref": "#/$defs/FindingSource"
+    },
+    "severity": {
+      "$ref": "#/$defs/Severity"
+    },
+    "confidence": {
+      "description": "1.0\u2248deterministic; <1 for ML.",
+      "maximum": 1.0,
+      "minimum": 0.0,
+      "title": "Confidence",
+      "type": "number"
+    },
+    "title": {
+      "description": "Human-first; shown in the purchaser UI.",
+      "title": "Title",
+      "type": "string"
+    },
+    "detail": {
+      "default": "",
+      "title": "Detail",
+      "type": "string"
+    },
+    "subject": {
+      "$ref": "#/$defs/FindingSubject"
+    },
+    "evidence": {
+      "additionalProperties": true,
+      "description": "Free-form; ML raw score \u2192 evidence.score.",
+      "title": "Evidence",
+      "type": "object"
+    },
+    "source_version": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Source Version"
+    },
+    "stage": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Pipeline stage that emitted this.",
+      "title": "Stage"
+    }
+  },
+  "required": [
+    "id",
+    "category",
+    "source",
+    "severity",
+    "confidence",
+    "title"
+  ],
+  "title": "Finding",
+  "type": "object"
+}

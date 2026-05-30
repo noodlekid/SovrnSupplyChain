@@ -1,0 +1,237 @@
+{
+  "$defs": {
+    "CostEntry": {
+      "properties": {
+        "country": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "ISO code where this cost occurred; None = UNKNOWN.",
+          "title": "Country"
+        },
+        "kind": {
+          "$ref": "#/$defs/CostKind"
+        },
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Total cost; None = missing (uncertainty).",
+          "title": "Amount"
+        },
+        "unit_cost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Per-unit cost (alt. to amount).",
+          "title": "Unit Cost"
+        }
+      },
+      "required": [
+        "kind"
+      ],
+      "title": "CostEntry",
+      "type": "object"
+    },
+    "CostKind": {
+      "enum": [
+        "MATERIAL",
+        "LABOUR",
+        "OVERHEAD"
+      ],
+      "title": "CostKind",
+      "type": "string"
+    },
+    "PriceConsumed": {
+      "properties": {
+        "ref_id": {
+          "title": "Ref Id",
+          "type": "string"
+        },
+        "product": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Product"
+        },
+        "quantity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Quantity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "upstream_unit_cost": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Upstream Unit Cost"
+        }
+      },
+      "required": [
+        "ref_id"
+      ],
+      "title": "PriceConsumed",
+      "type": "object"
+    },
+    "PriceContext": {
+      "properties": {
+        "peer_unit_costs_for_product": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              }
+            ]
+          },
+          "title": "Peer Unit Costs For Product",
+          "type": "array"
+        }
+      },
+      "title": "PriceContext",
+      "type": "object"
+    },
+    "Quantity": {
+      "properties": {
+        "amount": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+              "type": "string"
+            }
+          ],
+          "title": "Amount"
+        },
+        "unit": {
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount",
+        "unit"
+      ],
+      "title": "Quantity",
+      "type": "object"
+    }
+  },
+  "properties": {
+    "attestation_id": {
+      "title": "Attestation Id",
+      "type": "string"
+    },
+    "product": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Product"
+    },
+    "produced_qty": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Quantity"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "materials": {
+      "items": {
+        "$ref": "#/$defs/CostEntry"
+      },
+      "title": "Materials",
+      "type": "array"
+    },
+    "labour": {
+      "items": {
+        "$ref": "#/$defs/CostEntry"
+      },
+      "title": "Labour",
+      "type": "array"
+    },
+    "consumed": {
+      "items": {
+        "$ref": "#/$defs/PriceConsumed"
+      },
+      "title": "Consumed",
+      "type": "array"
+    },
+    "context": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/PriceContext"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "attestation_id"
+  ],
+  "title": "PriceModelInput",
+  "type": "object"
+}

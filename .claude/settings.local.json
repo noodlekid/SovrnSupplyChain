@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(uv --version)",
+      "Bash(poetry --version)",
+      "Bash(python -m pip --version)",
+      "Bash(python -m pip list)",
+      "Bash(uv run *)"
+    ]
+  }
+}

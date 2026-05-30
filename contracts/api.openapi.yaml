@@ -1,0 +1,1105 @@
+openapi: 3.1.0
+info:
+  title: Cryptographic Provenance Verification Backend
+  description: Verifies cryptographically signed supply-chain attestations, walks
+    the chain-of-custody DAG, computes Canadian-content designation, and reports anomalies.
+    See `contracts/` for the frozen team interfaces.
+  version: 0.1.0
+paths:
+  /health:
+    get:
+      tags:
+      - ops
+      summary: Health
+      operationId: health_health_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                additionalProperties:
+                  type: string
+                type: object
+                title: Response Health Health Get
+  /v1/meta:
+    get:
+      tags:
+      - ops
+      summary: Meta
+      operationId: meta_v1_meta_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetaResponse'
+  /v1/attestations:
+    post:
+      tags:
+      - submission
+      summary: Submit Attestation
+      description: Assess a client-signed attestation and COMMIT it unless critically
+        invalid.
+      operationId: submit_attestation_v1_attestations_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttestationSubmission'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/attestations:assess:
+    post:
+      tags:
+      - submission
+      summary: Assess Attestation
+      description: 'Dry-run: run the IDENTICAL assessment but never store. For a ''preview
+        before
+
+        submit'' UX — the supplier UI can call this as the form changes, then submit
+        once.'
+      operationId: assess_attestation_v1_attestations_assess_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttestationSubmission'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestResponse'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/attestations:sign:
+    post:
+      tags:
+      - submission
+      summary: Sign Attestation
+      description: Server-side signing fallback (client-side signing is the default,
+        stronger path).
+      operationId: sign_attestation_v1_attestations_sign_post
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignRequest'
+        required: true
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignedEnvelope'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/products/{attestation_id}/verification:
+    get:
+      tags:
+      - verification
+      summary: Verify Endpoint
+      operationId: verify_endpoint_v1_products__attestation_id__verification_get
+      parameters:
+      - name: attestation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Attestation Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationReport'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/products/{attestation_id}/provenance:
+    get:
+      tags:
+      - verification
+      summary: Provenance Endpoint
+      operationId: provenance_endpoint_v1_products__attestation_id__provenance_get
+      parameters:
+      - name: attestation_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Attestation Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Provenance'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/verify:
+    get:
+      tags:
+      - verification
+      summary: Verify By Token
+      operationId: verify_by_token_v1_verify_get
+      parameters:
+      - name: token
+        in: query
+        required: true
+        schema:
+          type: string
+          description: QR token (the product's content hash).
+          title: Token
+        description: QR token (the product's content hash).
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationReport'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/identities:
+    get:
+      tags:
+      - identity
+      summary: List Identities
+      operationId: list_identities_v1_identities_get
+      parameters:
+      - name: role
+        in: query
+        required: false
+        schema:
+          anyOf:
+          - $ref: '#/components/schemas/Role'
+          - type: 'null'
+          title: Role
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Identity'
+                title: Response List Identities V1 Identities Get
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /v1/identities/{identity_id}:
+    get:
+      tags:
+      - identity
+      summary: Get Identity
+      operationId: get_identity_v1_identities__identity_id__get
+      parameters:
+      - name: identity_id
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Identity Id
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Identity'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    AttestationContent:
+      properties:
+        schema_version:
+          type: string
+          title: Schema Version
+          default: '0.1'
+        supplier_id:
+          type: string
+          title: Supplier Id
+        signed_at:
+          type: string
+          format: date-time
+          title: Signed At
+        step_kind:
+          $ref: '#/components/schemas/StepKind'
+        outputs:
+          items:
+            $ref: '#/components/schemas/QuantifiedItem'
+          type: array
+          title: Outputs
+          description: What this step produced.
+        materials:
+          items:
+            $ref: '#/components/schemas/CostEntry'
+          type: array
+          title: Materials
+        labour:
+          items:
+            $ref: '#/components/schemas/CostEntry'
+          type: array
+          title: Labour
+        country:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Country
+          description: Where this step's work occurred; None = UNKNOWN.
+        substantial_transformation:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Substantial Transformation
+          description: True/False/None(UNKNOWN) — provisional; event-day rule decides.
+        consumes:
+          items:
+            $ref: '#/components/schemas/ConsumedRef'
+          type: array
+          title: Consumes
+          description: Upstream references (DAG edges).
+        nonce:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Nonce
+          description: Optional anti-replay nonce.
+      type: object
+      required:
+      - supplier_id
+      - signed_at
+      - step_kind
+      title: AttestationContent
+      description: 'The signed body. Canonicalized → bytes → hashed (content address)
+        → signed.
+
+
+        Every field here is covered by the signature, including ``consumes`` (so a
+
+        supplier cryptographically commits to exactly which upstream records it used)
+
+        and ``signed_at`` (so timestamps are tamper-evident).'
+    AttestationSubmission:
+      properties:
+        envelope:
+          $ref: '#/components/schemas/SignedEnvelope'
+        submission_metadata:
+          anyOf:
+          - $ref: '#/components/schemas/SubmissionMetadata'
+          - type: 'null'
+      type: object
+      required:
+      - envelope
+      title: AttestationSubmission
+      description: Body of ``POST /v1/attestations`` (client-signed path).
+    CapturedMetadata:
+      properties:
+        ip:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Ip
+        user_agent:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: User Agent
+        headers:
+          additionalProperties:
+            type: string
+          type: object
+          title: Headers
+        client_ts:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Client Ts
+        session_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Session Id
+        geo_hint:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Geo Hint
+      type: object
+      title: CapturedMetadata
+      description: 'Client-reported submission context (for the threat model). Server-observed
+
+        values are added by the backend and trusted over these (anti-spoofing).'
+    ConsumedRef:
+      properties:
+        ref:
+          type: string
+          title: Ref
+          description: content_hash of the consumed attestation.
+        product:
+          type: string
+          title: Product
+          description: SKU/type expected from the upstream output (semantic check).
+        quantity:
+          $ref: '#/components/schemas/Quantity-Input'
+          description: How much of that output this step consumed (per-edge usage).
+      type: object
+      required:
+      - ref
+      - product
+      - quantity
+      title: ConsumedRef
+      description: 'An edge to an upstream attestation: which output, and how much
+        was used.'
+    CostEntry:
+      properties:
+        country:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Country
+          description: ISO code where this cost occurred; None = UNKNOWN.
+        kind:
+          $ref: '#/components/schemas/CostKind'
+        amount:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Amount
+          description: Total cost; None = missing (uncertainty).
+        unit_cost:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Unit Cost
+          description: Per-unit cost (alt. to amount).
+      type: object
+      required:
+      - kind
+      title: CostEntry
+    CostKind:
+      type: string
+      enum:
+      - MATERIAL
+      - LABOUR
+      - OVERHEAD
+      title: CostKind
+    CostSummary:
+      properties:
+        total_direct_cost:
+          anyOf:
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          - type: 'null'
+          title: Total Direct Cost
+        canadian_pct:
+          $ref: '#/components/schemas/Interval'
+        material_pct:
+          $ref: '#/components/schemas/Interval'
+        labour_pct:
+          $ref: '#/components/schemas/Interval'
+        by_country:
+          additionalProperties:
+            type: number
+          type: object
+          title: By Country
+          description: Country → share of total direct cost.
+        confidence:
+          type: number
+          title: Confidence
+          default: 0.0
+      type: object
+      required:
+      - canadian_pct
+      - material_pct
+      - labour_pct
+      title: CostSummary
+    Designation:
+      properties:
+        label:
+          $ref: '#/components/schemas/DesignationLabel'
+        qualifier:
+          $ref: '#/components/schemas/Qualifier'
+          default: FIRM
+        canadian_pct:
+          $ref: '#/components/schemas/Interval'
+        material_pct:
+          $ref: '#/components/schemas/Interval'
+        labour_pct:
+          $ref: '#/components/schemas/Interval'
+        last_transformation:
+          anyOf:
+          - $ref: '#/components/schemas/LastTransformation'
+          - type: 'null'
+        confidence:
+          type: number
+          title: Confidence
+          default: 0.0
+        reasons:
+          items:
+            type: string
+          type: array
+          title: Reasons
+      type: object
+      required:
+      - label
+      - canadian_pct
+      - material_pct
+      - labour_pct
+      title: Designation
+    DesignationLabel:
+      type: string
+      enum:
+      - PRODUCT_OF_CANADA
+      - MADE_IN_CANADA
+      - NOT_QUALIFIED
+      - INDETERMINATE
+      title: DesignationLabel
+    Finding:
+      properties:
+        id:
+          type: string
+          title: Id
+        category:
+          $ref: '#/components/schemas/FindingCategory'
+        source:
+          $ref: '#/components/schemas/FindingSource'
+        severity:
+          $ref: '#/components/schemas/Severity'
+        confidence:
+          type: number
+          maximum: 1.0
+          minimum: 0.0
+          title: Confidence
+          description: 1.0≈deterministic; <1 for ML.
+        title:
+          type: string
+          title: Title
+          description: Human-first; shown in the purchaser UI.
+        detail:
+          type: string
+          title: Detail
+          default: ''
+        subject:
+          $ref: '#/components/schemas/FindingSubject'
+        evidence:
+          additionalProperties: true
+          type: object
+          title: Evidence
+          description: Free-form; ML raw score → evidence.score.
+        source_version:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Source Version
+        stage:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Stage
+          description: Pipeline stage that emitted this.
+      type: object
+      required:
+      - id
+      - category
+      - source
+      - severity
+      - confidence
+      - title
+      title: Finding
+      description: The universal currency. Deterministic checks AND both ML models
+        emit this.
+    FindingCategory:
+      type: string
+      enum:
+      - integrity_violation
+      - unknown_signer
+      - replay
+      - missing_reference
+      - cycle
+      - impossible_ordering
+      - unit_mismatch
+      - quantity_inconsistency
+      - incomplete_data
+      - suspicious_submission
+      - price_anomaly
+      title: FindingCategory
+    FindingSource:
+      type: string
+      enum:
+      - crypto
+      - structural
+      - mass_balance
+      - completeness
+      - threat_model
+      - price_model
+      title: FindingSource
+    FindingSubject:
+      properties:
+        attestation_ids:
+          items:
+            type: string
+          type: array
+          title: Attestation Ids
+        supplier_ids:
+          items:
+            type: string
+          type: array
+          title: Supplier Ids
+        edge:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Edge
+        product:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Product
+      type: object
+      title: FindingSubject
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    Identity:
+      properties:
+        id:
+          type: string
+          title: Id
+          description: Stable, namespaced, opaque handle, e.g. 'supplier:acme-aero'.
+        role:
+          $ref: '#/components/schemas/Role'
+        display_name:
+          type: string
+          title: Display Name
+        jurisdiction:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Jurisdiction
+          description: ISO country code of operation.
+        keyid:
+          type: string
+          title: Keyid
+          description: Thumbprint of public_key — the cryptographic anchor.
+        public_key:
+          type: string
+          title: Public Key
+          description: Ed25519 verifying key (multibase/PEM/hex).
+        status:
+          $ref: '#/components/schemas/IdentityStatus'
+          default: ACTIVE
+        valid_from:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid From
+        valid_to:
+          anyOf:
+          - type: string
+            format: date-time
+          - type: 'null'
+          title: Valid To
+        vouched_by:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Vouched By
+          description: AUTHORITY id that admitted this identity.
+      type: object
+      required:
+      - id
+      - role
+      - display_name
+      - keyid
+      - public_key
+      title: Identity
+      description: A supplier, auditor, or the governing authority — anchored to a
+        public key.
+    IdentityStatus:
+      type: string
+      enum:
+      - ACTIVE
+      - SUSPENDED
+      - REVOKED
+      title: IdentityStatus
+    IngestResponse:
+      properties:
+        attestation_id:
+          type: string
+          title: Attestation Id
+        ingest_status:
+          type: string
+          enum:
+          - accepted
+          - accepted_with_findings
+          - rejected
+          title: Ingest Status
+        findings:
+          items:
+            $ref: '#/components/schemas/Finding'
+          type: array
+          title: Findings
+        risk_score:
+          type: number
+          title: Risk Score
+          default: 0.0
+        committed:
+          type: boolean
+          title: Committed
+          description: True if stored. Always False from the dry-run :assess endpoint.
+          default: false
+      type: object
+      required:
+      - attestation_id
+      - ingest_status
+      title: IngestResponse
+    Interval:
+      properties:
+        value:
+          anyOf:
+          - type: number
+          - type: 'null'
+          title: Value
+        lo:
+          type: number
+          title: Lo
+        hi:
+          type: number
+          title: Hi
+      type: object
+      required:
+      - lo
+      - hi
+      title: Interval
+      description: 'A ratio in [0, 1] reported as an interval to express uncertainty.
+
+
+        ``value`` is the best point estimate; ``lo``/``hi`` bound it given missing
+        data.'
+    LastTransformation:
+      properties:
+        att_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Att Id
+        country:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Country
+        is_canadian:
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          title: Is Canadian
+        confidence:
+          type: number
+          title: Confidence
+          default: 0.0
+      type: object
+      title: LastTransformation
+    MetaResponse:
+      properties:
+        contract_version:
+          type: string
+          title: Contract Version
+          default: 0.1.0
+        report_version:
+          type: string
+          title: Report Version
+          default: '1.0'
+        canonicalizer:
+          type: string
+          title: Canonicalizer
+        signer:
+          type: string
+          title: Signer
+        registry:
+          type: string
+          title: Registry
+        payload_type:
+          type: string
+          title: Payload Type
+          default: application/vnd.provenance.attestation+json; v=0.1
+      type: object
+      required:
+      - canonicalizer
+      - signer
+      - registry
+      title: MetaResponse
+    NodeStatus:
+      type: string
+      enum:
+      - VERIFIED
+      - SUSPECT
+      - UNVERIFIABLE
+      - PHANTOM
+      title: NodeStatus
+    Provenance:
+      properties:
+        nodes:
+          items:
+            $ref: '#/components/schemas/ProvenanceNode'
+          type: array
+          title: Nodes
+        edges:
+          items:
+            $ref: '#/components/schemas/ProvenanceEdge'
+          type: array
+          title: Edges
+        missing_refs:
+          items:
+            type: string
+          type: array
+          title: Missing Refs
+      type: object
+      title: Provenance
+    ProvenanceEdge:
+      properties:
+        from:
+          type: string
+          title: From
+          description: Consumer attestation id.
+        to:
+          type: string
+          title: To
+          description: Consumed attestation id.
+        product:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Product
+        quantity:
+          anyOf:
+          - $ref: '#/components/schemas/Quantity-Output'
+          - type: 'null'
+      type: object
+      required:
+      - from
+      - to
+      title: ProvenanceEdge
+    ProvenanceNode:
+      properties:
+        id:
+          type: string
+          title: Id
+        supplier_id:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Supplier Id
+        product:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Product
+        produced_qty:
+          anyOf:
+          - $ref: '#/components/schemas/Quantity-Output'
+          - type: 'null'
+        step_kind:
+          anyOf:
+          - $ref: '#/components/schemas/StepKind'
+          - type: 'null'
+        status:
+          $ref: '#/components/schemas/NodeStatus'
+          default: UNVERIFIABLE
+        country_costs:
+          additionalProperties:
+            type: number
+          type: object
+          title: Country Costs
+          description: Country → share of this node's own direct cost.
+      type: object
+      required:
+      - id
+      title: ProvenanceNode
+    Qualifier:
+      type: string
+      enum:
+      - FIRM
+      - TENTATIVE
+      title: Qualifier
+    QuantifiedItem:
+      properties:
+        sku:
+          type: string
+          title: Sku
+        quantity:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Quantity
+        unit:
+          type: string
+          title: Unit
+      type: object
+      required:
+      - sku
+      - quantity
+      - unit
+      title: QuantifiedItem
+    Quantity-Input:
+      properties:
+        amount:
+          anyOf:
+          - type: number
+          - type: string
+            pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Amount
+        unit:
+          type: string
+          title: Unit
+      type: object
+      required:
+      - amount
+      - unit
+      title: Quantity
+    Quantity-Output:
+      properties:
+        amount:
+          type: string
+          pattern: ^(?!^[-+.]*$)[+-]?0*\d*\.?\d*$
+          title: Amount
+        unit:
+          type: string
+          title: Unit
+      type: object
+      required:
+      - amount
+      - unit
+      title: Quantity
+    Role:
+      type: string
+      enum:
+      - SUPPLIER
+      - AUDITOR
+      - AUTHORITY
+      title: Role
+    Severity:
+      type: string
+      enum:
+      - info
+      - low
+      - medium
+      - high
+      - critical
+      title: Severity
+    SignRequest:
+      properties:
+        content:
+          $ref: '#/components/schemas/AttestationContent'
+      type: object
+      required:
+      - content
+      title: SignRequest
+      description: Body of ``POST /v1/attestations:sign`` — server-side signing fallback.
+    Signature:
+      properties:
+        keyid:
+          type: string
+          title: Keyid
+        sig:
+          type: string
+          title: Sig
+          description: base64(Ed25519 signature over PAE(payload_type, payload)).
+      type: object
+      required:
+      - keyid
+      - sig
+      title: Signature
+    SignedEnvelope:
+      properties:
+        payload_type:
+          type: string
+          title: Payload Type
+          default: application/vnd.provenance.attestation+json; v=0.1
+        payload:
+          type: string
+          title: Payload
+          description: base64 of the canonical serialized AttestationContent.
+        signatures:
+          items:
+            $ref: '#/components/schemas/Signature'
+          type: array
+          title: Signatures
+      type: object
+      required:
+      - payload
+      title: SignedEnvelope
+      description: DSSE-style envelope. ``payload`` is base64(canonical AttestationContent
+        bytes).
+    StepKind:
+      type: string
+      enum:
+      - RAW_MATERIAL
+      - COMPONENT
+      - ASSEMBLY
+      - TRANSFORMATION
+      - PACKAGING
+      - TRANSPORT
+      title: StepKind
+    SubmissionMetadata:
+      properties:
+        captured:
+          anyOf:
+          - $ref: '#/components/schemas/CapturedMetadata'
+          - type: 'null'
+      type: object
+      title: SubmissionMetadata
+    TrustState:
+      type: string
+      enum:
+      - VERIFIED
+      - PARTIALLY_VERIFIED
+      - COMPROMISED
+      - INSUFFICIENT_DATA
+      title: TrustState
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+    Verdict:
+      type: string
+      enum:
+      - OK
+      - REVIEW
+      - REJECT
+      title: Verdict
+    VerificationQuery:
+      properties:
+        attestation_id:
+          type: string
+          title: Attestation Id
+      type: object
+      required:
+      - attestation_id
+      title: VerificationQuery
+    VerificationReport:
+      properties:
+        query:
+          $ref: '#/components/schemas/VerificationQuery'
+        designation:
+          $ref: '#/components/schemas/Designation'
+        provenance:
+          $ref: '#/components/schemas/Provenance'
+        cost_summary:
+          $ref: '#/components/schemas/CostSummary'
+        findings:
+          items:
+            $ref: '#/components/schemas/Finding'
+          type: array
+          title: Findings
+        trust_state:
+          $ref: '#/components/schemas/TrustState'
+        risk_score:
+          type: number
+          title: Risk Score
+          default: 0.0
+        verdict:
+          $ref: '#/components/schemas/Verdict'
+        report_version:
+          type: string
+          title: Report Version
+          default: '1.0'
+        generated_at:
+          type: string
+          format: date-time
+          title: Generated At
+      type: object
+      required:
+      - query
+      - designation
+      - provenance
+      - cost_summary
+      - trust_state
+      - verdict
+      - generated_at
+      title: VerificationReport
+      description: The canonical read model. Purchaser UI and the scoring harness
+        consume this.

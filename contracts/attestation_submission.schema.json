@@ -1,0 +1,164 @@
+{
+  "$defs": {
+    "CapturedMetadata": {
+      "description": "Client-reported submission context (for the threat model). Server-observed\nvalues are added by the backend and trusted over these (anti-spoofing).",
+      "properties": {
+        "ip": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ip"
+        },
+        "user_agent": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "User Agent"
+        },
+        "headers": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Headers",
+          "type": "object"
+        },
+        "client_ts": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Client Ts"
+        },
+        "session_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Session Id"
+        },
+        "geo_hint": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Geo Hint"
+        }
+      },
+      "title": "CapturedMetadata",
+      "type": "object"
+    },
+    "Signature": {
+      "properties": {
+        "keyid": {
+          "title": "Keyid",
+          "type": "string"
+        },
+        "sig": {
+          "description": "base64(Ed25519 signature over PAE(payload_type, payload)).",
+          "title": "Sig",
+          "type": "string"
+        }
+      },
+      "required": [
+        "keyid",
+        "sig"
+      ],
+      "title": "Signature",
+      "type": "object"
+    },
+    "SignedEnvelope": {
+      "description": "DSSE-style envelope. ``payload`` is base64(canonical AttestationContent bytes).",
+      "properties": {
+        "payload_type": {
+          "default": "application/vnd.provenance.attestation+json; v=0.1",
+          "title": "Payload Type",
+          "type": "string"
+        },
+        "payload": {
+          "description": "base64 of the canonical serialized AttestationContent.",
+          "title": "Payload",
+          "type": "string"
+        },
+        "signatures": {
+          "items": {
+            "$ref": "#/$defs/Signature"
+          },
+          "title": "Signatures",
+          "type": "array"
+        }
+      },
+      "required": [
+        "payload"
+      ],
+      "title": "SignedEnvelope",
+      "type": "object"
+    },
+    "SubmissionMetadata": {
+      "properties": {
+        "captured": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CapturedMetadata"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "SubmissionMetadata",
+      "type": "object"
+    }
+  },
+  "description": "Body of ``POST /v1/attestations`` (client-signed path).",
+  "properties": {
+    "envelope": {
+      "$ref": "#/$defs/SignedEnvelope"
+    },
+    "submission_metadata": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/SubmissionMetadata"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "required": [
+    "envelope"
+  ],
+  "title": "AttestationSubmission",
+  "type": "object"
+}

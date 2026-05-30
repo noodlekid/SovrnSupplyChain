@@ -1,0 +1,48 @@
+{
+  "$defs": {
+    "Signature": {
+      "properties": {
+        "keyid": {
+          "title": "Keyid",
+          "type": "string"
+        },
+        "sig": {
+          "description": "base64(Ed25519 signature over PAE(payload_type, payload)).",
+          "title": "Sig",
+          "type": "string"
+        }
+      },
+      "required": [
+        "keyid",
+        "sig"
+      ],
+      "title": "Signature",
+      "type": "object"
+    }
+  },
+  "description": "DSSE-style envelope. ``payload`` is base64(canonical AttestationContent bytes).",
+  "properties": {
+    "payload_type": {
+      "default": "application/vnd.provenance.attestation+json; v=0.1",
+      "title": "Payload Type",
+      "type": "string"
+    },
+    "payload": {
+      "description": "base64 of the canonical serialized AttestationContent.",
+      "title": "Payload",
+      "type": "string"
+    },
+    "signatures": {
+      "items": {
+        "$ref": "#/$defs/Signature"
+      },
+      "title": "Signatures",
+      "type": "array"
+    }
+  },
+  "required": [
+    "payload"
+  ],
+  "title": "SignedEnvelope",
+  "type": "object"
+}
