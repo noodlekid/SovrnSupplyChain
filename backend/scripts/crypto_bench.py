@@ -36,14 +36,15 @@ pc = time.perf_counter
 MSG_LEN = 220  # ~ a canonical attestation's byte length
 
 
-def _best(fn, n: int, reps: int = 7) -> float:
-    """Best-of-`reps` seconds-per-op for `fn`. The minimum filters OS-scheduling / co-tenant
-    load noise — the standard estimator of a CPU-bound op's true cost (cf. timeit)."""
+def _best(inner, n: int, reps: int) -> float:
+    """Best-of-`reps` seconds-per-op. `inner(n)` runs the whole n-iteration loop *inline* (no
+    per-op wrapper — a lambda's call cost is ns, but it muddies a busy-box measurement). The
+    minimum over many short reps filters bursty co-tenant load: a short rep lands inside a quiet
+    scheduling window and reports the true CPU-bound floor (cf. timeit's min-of-repeat)."""
     best = float("inf")
     for _ in range(reps):
         t = pc()
-        for _ in range(n):
-            fn()
+        inner(n)
         best = min(best, (pc() - t) / n)
     return best
 
@@ -59,9 +60,21 @@ def measure_floor() -> dict:
     for _ in range(3000):  # warm
         pk.verify(sig, msg)
 
-    single = _best(lambda: pk.verify(sig, msg), 20000)
-    with_load = _best(lambda: Ed25519PublicKey.from_public_bytes(pub).verify(sig, msg), 20000)
-    keyload = _best(lambda: Ed25519PublicKey.from_public_bytes(pub), 20000)
+    def v_single(n):
+        for _ in range(n):
+            pk.verify(sig, msg)
+
+    def v_load(n):
+        for _ in range(n):
+            Ed25519PublicKey.from_public_bytes(pub).verify(sig, msg)
+
+    def v_keyload(n):
+        for _ in range(n):
+            Ed25519PublicKey.from_public_bytes(pub)
+
+    single = _best(v_single, 5000, 20)
+    with_load = _best(v_load, 5000, 20)
+    keyload = _best(v_keyload, 5000, 20)
     return {
         "single_us": round(single * 1e6, 2),
         "with_keyload_us": round(with_load * 1e6, 2),
@@ -109,12 +122,12 @@ def measure_cache() -> dict:
     pub_b64 = base64.b64encode(sk.public_key().public_bytes_raw()).decode()
 
     # Distinct (canon, sig) pairs so every verify is a cache miss.
-    n_miss = 20000
+    n_miss = 5000
     msgs = [os.urandom(MSG_LEN) for _ in range(n_miss)]
     sigfields = [{"algorithm": "ed25519", "value": base64.b64encode(sk.sign(m)).decode()} for m in msgs]
 
     miss = float("inf")
-    for _ in range(5):
+    for _ in range(15):
         verify_cache_clear()               # empty → every verify below is a miss (real crypto)
         t = pc()
         for m, sf in zip(msgs, sigfields):
@@ -126,7 +139,7 @@ def measure_cache() -> dict:
     _verify_sig(m0, sf0, pub_b64)          # ensure warm
     n_hit = 200000
     hit = float("inf")
-    for _ in range(5):
+    for _ in range(7):
         t = pc()
         for _ in range(n_hit):
             _verify_sig(m0, sf0, pub_b64)
