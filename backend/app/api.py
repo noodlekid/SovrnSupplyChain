@@ -9,6 +9,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from app import __version__
+from app.checks import verify_cache_info
 from app.schemas import VerifyRequest, VerifyResponse
 from app.statistical import model_summary
 from app.verify import verify_chain
@@ -22,8 +23,9 @@ app = FastAPI(
 
 
 @app.get("/health", tags=["ops"])
-def health() -> dict[str, str]:
-    return {"status": "ok"}
+def health() -> dict:
+    """Liveness + verification-cache stats (hits / misses / hit_rate) for ops visibility."""
+    return {"status": "ok", "verify_cache": verify_cache_info()}
 
 
 @app.get("/v1/model", tags=["ops"])

@@ -1,0 +1,109 @@
+{
+  "generated_at": "2026-05-30T16:26:01+00:00",
+  "env": {
+    "python": "3.14.5",
+    "platform": "Windows-11-10.0.26200-SP0",
+    "cpu_count": 28
+  },
+  "verify": {
+    "single_us": 129.05,
+    "with_keyload_us": 134.34,
+    "keyload_us": 3.29,
+    "ops_per_sec": 7749
+  },
+  "threads": [
+    {
+      "threads": 1,
+      "ops_per_sec": 8587,
+      "scaling": 1.0
+    },
+    {
+      "threads": 2,
+      "ops_per_sec": 8477,
+      "scaling": 0.99
+    },
+    {
+      "threads": 4,
+      "ops_per_sec": 8461,
+      "scaling": 0.99
+    },
+    {
+      "threads": 8,
+      "ops_per_sec": 9729,
+      "scaling": 1.13
+    }
+  ],
+  "cache": {
+    "miss_us": 124.93,
+    "hit_us": 0.24,
+    "curve": [
+      {
+        "hit_rate": 0.0,
+        "ops_per_sec": 8005,
+        "speedup": 1.0
+      },
+      {
+        "hit_rate": 0.25,
+        "ops_per_sec": 10666,
+        "speedup": 1.33
+      },
+      {
+        "hit_rate": 0.5,
+        "ops_per_sec": 15978,
+        "speedup": 2.0
+      },
+      {
+        "hit_rate": 0.75,
+        "ops_per_sec": 31834,
+        "speedup": 3.98
+      },
+      {
+        "hit_rate": 0.9,
+        "ops_per_sec": 78683,
+        "speedup": 9.83
+      },
+      {
+        "hit_rate": 0.95,
+        "ops_per_sec": 154445,
+        "speedup": 19.29
+      },
+      {
+        "hit_rate": 0.99,
+        "ops_per_sec": 672390,
+        "speedup": 84.0
+      },
+      {
+        "hit_rate": 1.0,
+        "ops_per_sec": 4160781,
+        "speedup": 519.8
+      }
+    ],
+    "speedup_at_90": 9.8
+  },
+  "levers": [
+    {
+      "name": "PyCA verify (today)",
+      "rel": 1.0,
+      "kind": "measured",
+      "note": "baseline \u2014 129.05 \u00b5s/verify, the OpenSSL C floor"
+    },
+    {
+      "name": "Go / Rust port (1 verify)",
+      "rel": 1.0,
+      "kind": "reference",
+      "note": "same Curve25519 double-scalar mult \u2014 a port buys ~0 on a single verify"
+    },
+    {
+      "name": "Batch verify, clean chain",
+      "rel": 1.8,
+      "kind": "reference",
+      "note": "dalek / ed25519consensus ceiling (~1.5\u20132\u00d7); needs a native ext \u2192 deferred"
+    },
+    {
+      "name": "Verify cache @ 90% reuse",
+      "rel": 9.8,
+      "kind": "derived",
+      "note": "production attestation reuse (derived from measured hit/miss); \u22480 on independent grader chains"
+    }
+  ]
+}

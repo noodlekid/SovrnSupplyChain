@@ -21,7 +21,7 @@ from pathlib import Path
 from reference_lib import canonical_serialize
 
 from app import compute
-from app.checks import _verify_sig, detect
+from app.checks import _verify_sig, detect, verify_cache_clear
 from app.graph import Chain
 from app.registry import default_registry
 from app.schemas import INTEGRITY_ANOMALY_TYPES, VerifyResponse
@@ -63,6 +63,7 @@ def measure(chains: list[dict], reps: int) -> dict[str, float]:
                 hashlib.sha256(cb).hexdigest()
             acc["Canonicalization + hash"] += pc() - t
 
+            verify_cache_clear()  # measure COLD verify — the cache is a separate lever (see crypto_bench)
             t = pc()
             for aid, att in chain.by_id.items():
                 pub = reg.supplier_pubkey(att.get("supplier_id"))
@@ -70,6 +71,7 @@ def measure(chains: list[dict], reps: int) -> dict[str, float]:
                     _verify_sig(canon[aid], att.get("signature"), pub)
             acc["Ed25519 verify"] += pc() - t
 
+            verify_cache_clear()  # detect() re-verifies internally — keep that cold too
             t = pc(); anomalies = detect(chain, reg); acc["_detect_total"] += pc() - t
             t = pc(); stat = default_detector(chain); acc["Statistical detector"] += pc() - t
 

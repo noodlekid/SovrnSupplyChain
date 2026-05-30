@@ -22,6 +22,7 @@ from collections import defaultdict
 
 import base64
 import hashlib
+import os
 from functools import lru_cache
 
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
@@ -42,16 +43,56 @@ def _load_pub(pubkey_b64: str) -> Ed25519PublicKey:
     return Ed25519PublicKey.from_public_bytes(base64.b64decode(pubkey_b64))
 
 
-def _verify_sig(canon: bytes, sigfield: object, pubkey_b64: str) -> bool:
-    """Ed25519 verify over the pre-canonicalized bytes (same logic as
-    reference_lib.verify_attestation, but reusing the bytes we already computed)."""
-    if not isinstance(sigfield, dict) or sigfield.get("algorithm") != "ed25519" or "value" not in sigfield:
-        return False
+# Verification cache. A verify result is a *pure* function of (canonical bytes, signature value,
+# public key), so memoizing it can only skip recomputation — it never changes an answer. In
+# production the same sub-component attestation recurs across many product chains, so a content-
+# addressed cache eliminates the dominant cost (Ed25519 verify ≈ 75% of a /verify). It stays a
+# per-process *local accelerator*: a cold replica returns identical results (just slower), so
+# horizontal statelessness holds (no replica affinity). lru_cache is internally locked, which we
+# need because /verify is a sync endpoint served from FastAPI's threadpool.
+#
+# VERIFY_CACHE_SIZE caps entries (~one per distinct attestation); 0 disables it (every call cold).
+_VERIFY_CACHE_SIZE = int(os.environ.get("VERIFY_CACHE_SIZE", "100000"))
+
+
+@lru_cache(maxsize=_VERIFY_CACHE_SIZE)
+def _crypto_verify(canon: bytes, sig_b64: str, pubkey_b64: str) -> bool:
+    """Cached Ed25519 verify of `sig_b64` over `canon` under `pubkey_b64` — the three inputs
+    fully determine the result. Key construction is itself memoized via _load_pub."""
     try:
-        _load_pub(pubkey_b64).verify(base64.b64decode(sigfield["value"]), canon)
+        _load_pub(pubkey_b64).verify(base64.b64decode(sig_b64), canon)
         return True
     except Exception:
         return False
+
+
+def _verify_sig(canon: bytes, sigfield: object, pubkey_b64: str) -> bool:
+    """Ed25519 verify over the pre-canonicalized bytes (same logic as
+    reference_lib.verify_attestation, but reusing the bytes we already computed). A malformed
+    signature field fails closed without touching the cache."""
+    if (not isinstance(sigfield, dict) or sigfield.get("algorithm") != "ed25519"
+            or not isinstance(sigfield.get("value"), str)):
+        return False
+    return _crypto_verify(canon, sigfield["value"], pubkey_b64)
+
+
+def verify_cache_info() -> dict:
+    """Hit/miss stats for the Ed25519 verification cache (surfaced at GET /health)."""
+    info = _crypto_verify.cache_info()
+    total = info.hits + info.misses
+    return {
+        "hits": info.hits,
+        "misses": info.misses,
+        "hit_rate": round(info.hits / total, 4) if total else 0.0,
+        "size": info.currsize,
+        "maxsize": info.maxsize,
+        "enabled": _VERIFY_CACHE_SIZE > 0,
+    }
+
+
+def verify_cache_clear() -> None:
+    """Drop all cached verify results (used by perf_report to measure cold-verify cost)."""
+    _crypto_verify.cache_clear()
 
 
 def detect(chain: Chain, registry: Registry = default_registry) -> list[Anomaly]:
